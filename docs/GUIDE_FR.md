@@ -1,0 +1,115 @@
+# Guide de montage GlowEyes
+
+*English version: [GUIDE.md](GUIDE.md)*
+
+Ce guide explique comment donner des yeux animés à une créature imprimée en 3D : deux écrans ronds, une petite carte ESP32, une batterie externe USB et, en option, un nez lumineux. Tout se règle ensuite depuis le téléphone, sans appli à installer.
+
+<p>
+<img src="renne_face.jpg" width="320" alt="Renne avec les yeux GlowEyes">
+<img src="renne_profil.jpg" width="320" alt="Gros plan : œil animé et nez lumineux">
+</p>
+
+*Le renne de la photo est le modèle « Rentier 75cm NoAMS » d'O.HA 3D (MakerWorld). Ses pièces modifiées ne sont pas partagées ici : elles restent les fichiers de leur auteur (voir [Et le renne ?](#et-le-renne-)).*
+
+## 1. Le matériel
+
+| Qté | Pièce | Remarques |
+|---|---|---|
+| 2 | Écran rond **GC9A01** 1,28" 240 x 240 | Le module courant : carte ronde Ø38 avec une languette et 8 broches (VCC GND SCL SDA DC CS RST BLK). La version à 7 broches sans BLK marche aussi, mais sans réglage de luminosité. |
+| 1 | Carte **ESP32** | **ESP32-S3 Super Mini** (conseillée, la plus rapide) ou **Seeed XIAO ESP32-C3** (plus lente mais fluide, environ 25 images/s). XIAO ESP32-S3 et ESP32 classique (DevKit) marchent aussi. |
+| 1 | **Batterie externe USB** (power bank) + câble USB court | Ou un chargeur USB sur secteur. Un câble à fiche **coudée** facilite le rangement. |
+| ≈ 4 m | Fil souple silicone 26 à 28 AWG | Fils soudés : les connecteurs Dupont sont trop gros pour passer dans une tête. |
+| | Gaine thermorétractable | Pour isoler chaque soudure. |
+| option | LED **WS2812B** sur carte ronde Ø10 + résistance de **330 Ω** | Le nez lumineux. Ajouter une diode 1N4148 si le nez scintille (voir plus bas). |
+| option | Connecteur Dupont 2 x 6 | Entre la carte et les fils des yeux, pour pouvoir tout démonter. |
+| option | Détecteur de présence AM312 | Le renne s'endort et se réveille au passage. |
+
+## 2. Le câblage
+
+Les deux écrans sont branchés **en parallèle** sur les mêmes broches, sauf **CS** : une broche par œil.
+
+| Écran | XIAO ESP32-C3 | ESP32-S3 Super Mini | XIAO ESP32-S3 | ESP32 DevKit |
+|---|---|---|---|---|
+| VCC | 3V3 | 3V3 | 3V3 | 3V3 |
+| GND | GND | GND | GND | GND |
+| SCL | D8 | 12 | D8 | 18 |
+| SDA | D10 | 11 | D10 | 23 |
+| DC | D3 | 4 | D3 | 16 |
+| RST (RES) | D4 | 5 | D4 | 17 |
+| BLK (si présente) | D5 | 6 | D5 | 4 |
+| CS œil **gauche** | D6 | 10 | D1 | 5 |
+| CS œil **droit** | D7 | 9 | D2 | 22 |
+
+| Nez (WS2812B) | XIAO ESP32-C3 | ESP32-S3 Super Mini | XIAO ESP32-S3 | ESP32 DevKit |
+|---|---|---|---|---|
+| 5V | 5V | 5V | 5V | 5V (VIN) |
+| GND | GND | GND | GND | GND |
+| DIN, par la résistance de 330 Ω | D0 | 2 | D6 | 13 |
+
+Schémas complets : [XIAO ESP32-C3](cablage_xiao_c3.svg) et [ESP32-S3 Super Mini](cablage_s3_supermini.svg).
+
+À retenir :
+- **VCC des écrans sur 3V3, jamais sur 5V.**
+- **Gauche et droit sont ceux de la créature**, vus par elle-même (son œil gauche est à votre droite quand vous la regardez).
+- **Soudez les fils directement sur les écrans** : coupez les broches à 3 mm, soudez, puis gainez. Les fils communs des deux yeux se rejoignent près de la carte (épissure + gaine), puis un seul fil par signal va à la carte.
+- **Longueur** : jusqu'à 20 cm environ entre la carte et les écrans. Au-delà, l'image peut se brouiller.
+- **Nez** : DIN est la pastille du côté de la flèche qui entre. Si le nez scintille ou prend de fausses couleurs, mettez une diode 1N4148 en série sur son fil 5V (anneau côté LED).
+
+## 3. Installer le programme sur la carte
+
+**Le plus simple, sans rien installer** (navigateur Chrome ou Edge) :
+1. Téléchargez dans la [dernière version](../../../releases/latest) le fichier **`gloweyes-<carte>-complete.bin`** de votre carte : `xiao_c3`, `supermini`, `xiao_s3` ou `esp32`.
+2. Ouvrez l'outil officiel d'Espressif : <https://espressif.github.io/esptool-js/>
+3. Branchez la carte en USB (batterie débranchée), cliquez **Connect** et choisissez son port. Si rien n'apparaît, débranchez, maintenez le bouton **BOOT** de la carte et rebranchez.
+4. Adresse **`0x0`**, choisissez le fichier, puis **Program**. Débranchez et rebranchez à la fin.
+
+**Pour les bidouilleurs** : projet PlatformIO, `pio run -e xiao_c3 -t upload` (ou `supermini`, `xiao_s3`, `esp32`). Les broches et le mot de passe du WiFi se changent dans [`src/config.h`](../src/config.h).
+
+Ensuite, les mises à jour se font **depuis l'appli**, sans câble.
+
+## 4. Premier démarrage
+
+Pendant 4 secondes, chaque écran affiche une **flèche verte** et une lettre, **G** (œil gauche) ou **D** (œil droit).
+- **La flèche doit pointer vers le haut de la tête.** Sinon, tournez l'écran dans son logement (ou changez `ROTATION_G` / `ROTATION_D` dans config.h).
+- **La lettre G doit apparaître dans l'œil gauche de la créature.** Sinon, inversez les deux fils CS, ou échangez les deux écrans.
+- Sur une créature aux yeux sur les côtés (renne), les deux regards partent ensemble **vers le museau**. S'ils partent vers l'arrière, échangez les deux écrans.
+
+## 5. L'appli GlowEyes
+
+1. Sur le téléphone, connectez-vous au WiFi **GlowEyes**, mot de passe **gloweyes**.
+2. La page s'ouvre toute seule. Sinon, allez sur **http://192.168.4.1**.
+
+L'appli a quatre onglets :
+- **Yeux** : allumer ou éteindre, couleur de l'iris (8 teintes, couleur libre ou **arc-en-ciel**), style (réaliste, manga ou chibi), caractère du regard (calme, normal, vif), luminosité, boutons Cligner et Clin d'œil.
+- **Nez** : couleur, luminosité et effets (fixe, pulsation, clignote, scintille, arc-en-ciel).
+- **Horaires** : jusqu'à 4 plages d'allumage automatique, avec les jours de la semaine.
+- **Réglages** : nom et type de créature (renne : yeux sur les côtés ; lapin : yeux de face), WiFi de la maison, Home Assistant, mises à jour.
+
+Avec le WiFi de la maison réglé, l'appli s'ouvre aussi sur **http://\<nom\>.local** (par exemple `http://gloweyes.local`, ou le nom donné à votre créature), sans changer de WiFi.
+
+**Home Assistant** : réglez le serveur MQTT dans l'onglet Réglages. La créature apparaît toute seule : lumières Yeux et Nez, boutons Cligner et Clin d'œil, style, caractère, programmation et mise à jour du firmware.
+
+## 6. Intégrer les yeux dans votre créature
+
+Cotes du module écran le plus courant (à vérifier sur le vôtre) :
+- carte ronde **Ø38**, zone d'affichage noire **Ø35** ;
+- **45 mm** de long avec la languette, languette de **23 mm** de large ;
+- **4 mm** d'épaisseur au bord, composants au centre du dos.
+
+Ce qui marche bien sur le renne :
+- **L'œil** : une ouverture de Ø33 environ devant l'écran, un logement Ø39,2 pour la carte ronde, une encoche pour la languette (l'écran ne peut pas tourner), puis une rondelle de mousse de 1 mm et une entretoise qui plaque l'écran contre la paroi. **Pas besoin de dôme** : l'écran nu derrière la paupière rend très bien.
+- **Le démontage** : chaque coupelle d'œil tient par 2 aimants Ø6 x 3, avec 2 aimants en face. Aucune colle.
+- **Les fils** : un canal de Ø9 par œil vers une cavité qui reçoit la carte et la batterie externe. Prévoyez la place de la fiche USB.
+- **Une créature déjà imprimée** : avec un remplissage faible, une tête se creuse à l'outil rotatif et se perce au foret long. C'est plus simple de prévoir la cavité dans le fichier avant l'impression.
+
+## 7. Autonomie
+
+Environ 1 W au total : yeux, nez rouge et WiFi. Une batterie externe de 10 000 mAh tient donc **25 à 30 heures** environ (estimation). Pour un allumage tous les soirs, branchez plutôt un chargeur USB.
+
+Le mode **batterie externe** est actif par défaut (onglet Réglages). La créature ne se met jamais en veille profonde, sinon la batterie externe, qui croit que plus rien n'est branché, se couperait toute seule.
+
+## Et le renne ?
+
+Le renne de la photo est le très beau modèle d'**O.HA 3D** sur MakerWorld. Pour y loger l'électronique, sa tête, ses coupelles d'yeux et son museau ont été modifiés : une cavité sous la touffe de poils, des canaux vers les yeux et le nez, et des logements d'écran. Ces fichiers restent ceux de leur auteur et **ne peuvent pas être partagés sans son accord**. La demande lui a été faite. Si la réponse est oui, ils arriveront ici.
+
+En attendant, tout ce qui est électronique est libre : le programme, l'appli et ce guide. Questions et idées sont les bienvenues dans les [Issues](../../../issues) du dépôt.

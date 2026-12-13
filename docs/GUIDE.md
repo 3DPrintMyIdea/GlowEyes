@@ -1,0 +1,115 @@
+# GlowEyes build guide
+
+*Version française : [GUIDE_FR.md](GUIDE_FR.md)*
+
+This guide shows how to give a 3D-printed creature animated eyes: two round screens, a small ESP32 board, a USB power bank and, optionally, a glowing nose. Everything is then set from your phone, with no app to install.
+
+<p>
+<img src="renne_face.jpg" width="320" alt="Reindeer with GlowEyes">
+<img src="renne_profil.jpg" width="320" alt="Close-up: animated eye and glowing nose">
+</p>
+
+*The reindeer in the photos is the "Rentier 75cm NoAMS" model by O.HA 3D (MakerWorld). Its modified parts are not shared here: they remain their designer's files (see [What about the reindeer?](#what-about-the-reindeer)).*
+
+## 1. Parts
+
+| Qty | Part | Notes |
+|---|---|---|
+| 2 | **GC9A01** 1.28" 240 x 240 round screen | The common module: Ø38 round board with a tab and 8 pins (VCC GND SCL SDA DC CS RST BLK). The 7-pin version without BLK works too, without brightness control. |
+| 1 | **ESP32** board | **ESP32-S3 Super Mini** (recommended, fastest) or **Seeed XIAO ESP32-C3** (slower but smooth, about 25 frames/s). XIAO ESP32-S3 and classic ESP32 DevKit work too. |
+| 1 | **USB power bank** + short USB cable | Or a USB wall charger. An **angled** plug makes it easier to fit. |
+| ≈ 4 m | Soft silicone wire, 26 to 28 AWG | Soldered wires: Dupont connectors are too bulky to go through a head. |
+| | Heat-shrink tubing | To insulate every joint. |
+| option | **WS2812B** LED on a Ø10 round board + **330 Ω** resistor | The glowing nose. Add a 1N4148 diode if the nose flickers (see below). |
+| option | 2 x 6 Dupont connector | Between the board and the eye wires, so everything can be taken apart. |
+| option | AM312 motion sensor | The creature falls asleep and wakes up when someone walks by. |
+
+## 2. Wiring
+
+Both screens are wired **in parallel** to the same pins, except **CS**: one pin per eye.
+
+| Screen | XIAO ESP32-C3 | ESP32-S3 Super Mini | XIAO ESP32-S3 | ESP32 DevKit |
+|---|---|---|---|---|
+| VCC | 3V3 | 3V3 | 3V3 | 3V3 |
+| GND | GND | GND | GND | GND |
+| SCL | D8 | 12 | D8 | 18 |
+| SDA | D10 | 11 | D10 | 23 |
+| DC | D3 | 4 | D3 | 16 |
+| RST (RES) | D4 | 5 | D4 | 17 |
+| BLK (if present) | D5 | 6 | D5 | 4 |
+| CS **left** eye | D6 | 10 | D1 | 5 |
+| CS **right** eye | D7 | 9 | D2 | 22 |
+
+| Nose (WS2812B) | XIAO ESP32-C3 | ESP32-S3 Super Mini | XIAO ESP32-S3 | ESP32 DevKit |
+|---|---|---|---|---|
+| 5V | 5V | 5V | 5V | 5V (VIN) |
+| GND | GND | GND | GND | GND |
+| DIN, through the 330 Ω resistor | D0 | 2 | D6 | 13 |
+
+Full diagrams (in French): [XIAO ESP32-C3](cablage_xiao_c3.svg) and [ESP32-S3 Super Mini](cablage_s3_supermini.svg).
+
+Keep in mind:
+- **Screen VCC goes to 3V3, never to 5V.**
+- **Left and right are the creature's own** (its left eye is on your right when you face it).
+- **Solder the wires straight onto the screens**: trim the pins to 3 mm, solder, then heat-shrink. The shared wires of both eyes join near the board (splice + heat-shrink), then one wire per signal goes to the board.
+- **Length**: up to about 20 cm between the board and the screens. Longer wires can scramble the picture.
+- **Nose**: DIN is the pad on the side of the incoming arrow. If the nose flickers or shows wrong colours, put a 1N4148 diode in series on its 5V wire (ring towards the LED).
+
+## 3. Flashing the board
+
+**Easiest, nothing to install** (Chrome or Edge browser):
+1. From the [latest release](../../../releases/latest), download the **`gloweyes-<board>-complete.bin`** file for your board: `xiao_c3`, `supermini`, `xiao_s3` or `esp32`.
+2. Open Espressif's official tool: <https://espressif.github.io/esptool-js/>
+3. Plug the board in over USB (power bank unplugged), click **Connect** and pick its port. If nothing shows up, unplug, hold the board's **BOOT** button and plug it back in.
+4. Address **`0x0`**, choose the file, then **Program**. Unplug and plug back in when it's done.
+
+**For tinkerers**: PlatformIO project, `pio run -e xiao_c3 -t upload` (or `supermini`, `xiao_s3`, `esp32`). Pins and the WiFi password are in [`src/config.h`](../src/config.h).
+
+After that, updates are installed **from the app**, no cable needed.
+
+## 4. First power-up
+
+For 4 seconds, each screen shows a **green arrow** and a letter, **G** (left eye) or **D** (right eye).
+- **The arrow must point to the top of the head.** If not, turn the screen in its socket (or change `ROTATION_G` / `ROTATION_D` in config.h).
+- **The letter G must show in the creature's left eye.** If not, swap the two CS wires, or swap the two screens.
+- On a creature with side eyes (reindeer), both eyes glance **towards the muzzle** together. If they glance backwards, swap the two screens.
+
+## 5. The GlowEyes app
+
+1. On your phone, join the **GlowEyes** WiFi, password **gloweyes**.
+2. The page opens by itself. If it doesn't, go to **http://192.168.4.1**.
+
+The app has four tabs:
+- **Eyes**: on/off, iris colour (8 colours, any custom colour or **rainbow**), style (realistic, manga or chibi), mood (calm, normal, lively), brightness, Blink and Wink buttons.
+- **Nose**: colour, brightness and effects (steady, pulse, blink, flicker, rainbow).
+- **Schedule**: up to 4 automatic on/off time slots, with week days.
+- **Settings**: creature name and type (reindeer: side eyes; bunny: front eyes), home WiFi, Home Assistant, updates.
+
+Once the home WiFi is set, the app also opens at **http://\<name\>.local** (for example `http://gloweyes.local`, or the name you gave your creature), without switching WiFi.
+
+**Home Assistant**: set the MQTT server in the Settings tab. The creature shows up by itself: Eyes and Nose lights, Blink and Wink buttons, style, mood, schedule and firmware update.
+
+## 6. Fitting the eyes into your creature
+
+Size of the most common screen module (check yours):
+- **Ø38** round board, **Ø35** black display area;
+- **45 mm** long including the tab, tab **23 mm** wide;
+- **4 mm** thick at the edge, components in the middle of the back.
+
+What works well on the reindeer:
+- **The eye**: an opening of about Ø33 in front of the screen, a Ø39.2 seat for the round board, a notch for the tab (so the screen can't turn), then a 1 mm foam ring and a spacer that presses the screen against the wall. **No dome needed**: the bare screen behind the eyelid looks great.
+- **Taking it apart**: each eye cup is held by 2 Ø6 x 3 magnets, with 2 magnets facing them. No glue.
+- **Wires**: a Ø9 channel per eye leading to a cavity that holds the board and the power bank. Leave room for the USB plug.
+- **An already printed creature**: with low infill, a head can be hollowed with a rotary tool and drilled with a long bit. Planning the cavity in the file before printing is much easier.
+
+## 7. Battery life
+
+About 1 W in total: eyes, red nose and WiFi. A 10,000 mAh power bank lasts about **25 to 30 hours** (estimate). For every evening of the season, a USB charger is a better fit.
+
+**Power bank** mode is on by default (Settings tab). The creature never goes into deep sleep, otherwise the power bank would think nothing is plugged in and switch itself off.
+
+## What about the reindeer?
+
+The reindeer in the photos is the beautiful model by **O.HA 3D** on MakerWorld. To fit the electronics, its head, eye cups and muzzle were modified: a cavity under the tuft of fur, channels to the eyes and nose, and screen seats. Those files remain their designer's and **can't be shared without permission**. The designer has been asked. If the answer is yes, they'll be added here.
+
+Meanwhile, everything electronic is free: the firmware, the app and this guide. Questions and ideas are welcome in the repository's [Issues](../../../issues).
