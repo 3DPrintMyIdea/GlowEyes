@@ -83,9 +83,9 @@ Ensuite, les mises à jour se font **depuis l'appli**, sans câble.
 
 ## 4. Premier démarrage
 
-Pendant 4 secondes, chaque écran affiche une **flèche verte** et une lettre, **G** (œil gauche) ou **D** (œil droit).
+Pendant 4 secondes, chaque écran affiche une **flèche verte** et une lettre, **G** (œil gauche) ou **D** (œil droit). Tant que l'appli n'a jamais été ouverte depuis un téléphone, les écrans affichent **G/L** et **D/R** (lettres françaises et anglaises ensemble) ; ensuite, seulement la lettre de la langue du téléphone.
 - **La flèche doit pointer vers le haut de la tête.** Sinon, tournez l'écran dans son logement (ou changez `ROTATION_G` / `ROTATION_D` dans config.h).
-- **La lettre G doit apparaître dans l'œil gauche de la créature.** Sinon, inversez les deux fils CS, ou échangez les deux écrans.
+- **La lettre G (ou G/L) doit apparaître dans l'œil gauche de la créature.** Sinon, inversez les deux fils CS, ou échangez les deux écrans.
 - Sur une créature aux yeux sur les côtés (renne), les deux regards partent ensemble **vers le museau**. S'ils partent vers l'arrière, échangez les deux écrans.
 
 ## 5. L'appli GlowEyes

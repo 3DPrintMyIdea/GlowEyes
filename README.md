@@ -43,7 +43,7 @@ pio run -e xiao_c3 -t upload
 
 Or flash the `…-<board>-complete.bin` file of a [release](../../releases/latest) at address `0x0` from your browser with [Espressif's web tool](https://espressif.github.io/esptool-js/) (step by step in the [build guide](docs/GUIDE.md#3-flashing-the-board)).
 
-On first power-up each screen shows a green arrow and the letter G (left) or D (right): adjust `ROTATION_G/D`, `SENS_G/D` and `PIN_CS_G/D` if needed.
+On first power-up each screen shows a green arrow and the letter L (left) or R (right), G / D in French, both until the app has been opened once: adjust `ROTATION_G/D`, `SENS_G/D` and `PIN_CS_G/D` if needed.
 
 ## Releases
 
