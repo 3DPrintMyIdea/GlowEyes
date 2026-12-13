@@ -2,7 +2,7 @@
 
 ![GlowEyes](docs/banniere.png)
 
-Animated eyes for 3D-printed creatures (a reindeer, an Easter bunny, more to come): two round GC9A01 screens (240×240), an optional WS2812B LED in the nose, an ESP32 and a USB power bank in the head, and a phone web app over the creature's own WiFi hotspot. No app to install, no cloud.
+Animated eyes for 3D-printed creatures (starting with a reindeer, more to come): two round GC9A01 screens (240×240), an optional WS2812B LED in the nose, an ESP32 and a USB power bank in the head, and a phone web app over the creature's own WiFi hotspot. No app to install, no cloud.
 
 **👉 Build guide: [English](docs/GUIDE.md) · [Français](docs/GUIDE_FR.md)** (parts, wiring, flashing from the browser, the app, fitting the eyes)
 
@@ -11,7 +11,7 @@ Animated eyes for 3D-printed creatures (a reindeer, an Easter bunny, more to com
 ## Features
 
 - **Three eye styles**: realistic (textured iris, cornea highlights, rounded eyelids), manga (big glossy iris) and chibi (dark sparkly eyes). Happy « ^ ^ » eyes and a heart on the wink in the manga and chibi styles.
-- **Creatures**: side eyes (reindeer, mirrored gaze towards the nose) or front eyes (bunny, both eyes look the same way). Name and creature are set in the app.
+- **Creatures**: side eyes (reindeer, mirrored gaze towards the nose) or front eyes (both eyes look the same way). Name and creature are set in the app.
 - **Lifelike gaze**: saccades and micro-saccades, breathing pupil, single and double blinks, three moods (calm, normal, lively).
 - **8 iris colours** (brown, hazel, green, blue, grey, violet, pink, gold), any custom colour, or a slowly cycling **rainbow**.
 - **Glowing nose**: colour, brightness, effects (steady, pulse, blink, flicker, rainbow).
@@ -57,7 +57,7 @@ Designed for the *Rentier 75cm NoAMS* reindeer by O.HA 3D on MakerWorld. The rei
 
 ## En français
 
-Yeux animés pour créatures imprimées en 3D (un renne, un lapin de Pâques, d'autres à venir) : deux écrans ronds GC9A01, une LED WS2812B facultative dans le nez, un ESP32 et une batterie externe USB dans la tête, et une appli web sur le téléphone par le WiFi de la créature (« GlowEyes »). Rien à installer, aucun cloud.
+Yeux animés pour créatures imprimées en 3D (un renne pour commencer, d'autres à venir) : deux écrans ronds GC9A01, une LED WS2812B facultative dans le nez, un ESP32 et une batterie externe USB dans la tête, et une appli web sur le téléphone par le WiFi de la créature (« GlowEyes »). Rien à installer, aucun cloud.
 
 **👉 [Guide de montage en français](docs/GUIDE_FR.md)** : matériel, câblage, installation du programme depuis le navigateur, appli, intégration des yeux.
 
@@ -65,4 +65,6 @@ L'appli règle la créature et son nom, les yeux (8 teintes, couleur libre ou ar
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+From v1.7 on, GlowEyes is released under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for personal, hobby, educational and other noncommercial use. **Selling devices, kits or prints that include GlowEyes requires written permission** from 3DPrint My Idea (https://3dprintmyidea.fr). Releases up to v1.6.1 remain under the MIT licence they were published with.
+
+À partir de la v1.7, GlowEyes est sous licence [PolyForm Noncommercial 1.0.0](LICENSE) : usage personnel, loisir, éducatif et non commercial libre. **Vendre des objets, kits ou impressions qui intègrent GlowEyes demande l'accord écrit** de 3DPrint My Idea (https://3dprintmyidea.fr). Les versions jusqu'à la v1.6.1 restent sous la licence MIT avec laquelle elles ont été publiées.
