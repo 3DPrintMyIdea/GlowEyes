@@ -24,6 +24,20 @@ This guide shows how to give a 3D-printed creature animated eyes: two round scre
 | option | 2 x 6 Dupont connector | Between the board and the eye wires, so everything can be taken apart. |
 | option | AM312 motion sensor | The creature falls asleep and wakes up when someone walks by. |
 
+### Where to buy
+
+The parts used for the reindeer in the photos (Amazon France, no affiliate links). The same products are usually listed on other Amazon stores and AliExpress under the same names:
+
+| Part | Link | What to check if you buy elsewhere |
+|---|---|---|
+| Screens (pack of 2) | [AYWHP GC9A01 1.28" pack of 2](https://www.amazon.fr/dp/B0HG15P8BZ) | **GC9A01** chip, **240 x 240**, Ø38 round board. Not the 0.71" round screens, nor bare GC9A01 panels with a ribbon cable. |
+| ESP32 board | [ESP32-S3 Super Mini (Ulegqin)](https://www.amazon.fr/dp/B0GY7SQGXV) | **ESP32-S3** (not S2 or C3) in the Super Mini format, with USB-C. Alternative: [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html). |
+| Nose LED | [BTF-LIGHTING WS2812B](https://www.amazon.fr/dp/B088K6C7TJ) | **WS2812B** on a small Ø10 round board (3 pads: 5V, GND, DIN). One pack lasts for years. |
+| Magnets (eye mounting) | [Neodymium magnets 6 x 3 mm](https://www.amazon.fr/dp/B00Z7ZBTLC) | Ø6 x 3 mm, N52. |
+| Power bank | Any 10,000 mAh power bank | Any model with a 5 V USB output. |
+
+Silicone wire, heat-shrink and the 330 Ω resistor: any brand will do.
+
 ## 2. Wiring
 
 Both screens are wired **in parallel** to the same pins, except **CS**: one pin per eye.
