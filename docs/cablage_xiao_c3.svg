@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="900" fill="#fbfaf7"/>
+  <text x="40" y="46" font-size="28" font-weight="700" fill="#222">GlowEyes : câblage XIAO ESP32-C3 + batterie externe</text>
+  <text x="40" y="74" font-size="16" fill="#555">Les deux écrans sont branchés en parallèle sur les mêmes broches, sauf CS (une broche par œil). Fils soudés, pas de Dupont.</text>
+
+  <rect x="470" y="100" width="260" height="70" rx="12" fill="#e8eef6" stroke="#4a6a92" stroke-width="2"/>
+  <text x="600" y="130" text-anchor="middle" font-size="18" font-weight="700" fill="#24405f">Batterie externe</text>
+  <text x="600" y="152" text-anchor="middle" font-size="13" fill="#24405f">sortie USB -> câble court -> USB-C du XIAO</text>
+  <path d="M600 170 V 205" stroke="#4a6a92" stroke-width="8"/>
+
+  <rect x="555" y="205" width="90" height="28" rx="5" fill="#bbb" stroke="#666"/>
+  <text x="600" y="224" text-anchor="middle" font-size="12">USB-C</text>
+  <rect x="500" y="230" width="200" height="320" rx="12" fill="#2f5d3a" stroke="#1b3a23" stroke-width="2"/>
+  <text x="600" y="380" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">XIAO</text>
+  <text x="600" y="404" text-anchor="middle" font-size="15" fill="#cfe">ESP32-C3</text>
+  <text x="600" y="580" text-anchor="middle" font-size="13" fill="#555">XIAO vu de dessus (composants visibles), USB en haut</text>
+
+  <g font-size="15" font-weight="700" fill="#fff">
+    <text x="514" y="275">D0</text><text x="514" y="315">D1</text><text x="514" y="355">D2</text><text x="514" y="395">D3</text>
+    <text x="514" y="435">D4</text><text x="514" y="475">D5</text><text x="514" y="515">D6</text>
+    <text x="686" y="275" text-anchor="end">5V</text><text x="686" y="315" text-anchor="end">GND</text><text x="686" y="355" text-anchor="end">3V3</text>
+    <text x="686" y="395" text-anchor="end">D10</text><text x="686" y="435" text-anchor="end">D9</text><text x="686" y="475" text-anchor="end">D8</text>
+    <text x="686" y="515" text-anchor="end">D7</text>
+  </g>
+
+  <g stroke-width="5" stroke-linecap="round">
+    <line x1="500" y1="270" x2="330" y2="270" stroke="#2a8f3d"/>
+    <line x1="500" y1="310" x2="440" y2="310" stroke="#bbb" stroke-dasharray="4 4"/>
+    <line x1="500" y1="350" x2="440" y2="350" stroke="#bbb" stroke-dasharray="4 4"/>
+    <line x1="500" y1="390" x2="330" y2="390" stroke="#7b3fa0"/>
+    <line x1="500" y1="430" x2="330" y2="430" stroke="#8c8c8c"/>
+    <line x1="500" y1="470" x2="330" y2="470" stroke="#e08a1e"/>
+    <line x1="500" y1="510" x2="330" y2="510" stroke="#d43c8a"/>
+  </g>
+  <g font-size="15" fill="#222" text-anchor="end">
+    <text x="320" y="275"><tspan font-weight="700">NEZ</tspan> DIN (par 330 Ω)</text>
+    <text x="430" y="315" fill="#999">libre</text>
+    <text x="430" y="355" fill="#999">libre (option AM312)</text>
+    <text x="320" y="395"><tspan font-weight="700">ÉCRANS</tspan> DC (les deux)</text>
+    <text x="320" y="435"><tspan font-weight="700">ÉCRANS</tspan> RST (les deux)</text>
+    <text x="320" y="475"><tspan font-weight="700">ÉCRANS</tspan> BLK (option, les deux)</text>
+    <text x="320" y="515"><tspan font-weight="700">ŒIL GAUCHE</tspan> CS</text>
+  </g>
+  <g stroke-width="5" stroke-linecap="round">
+    <line x1="700" y1="270" x2="870" y2="270" stroke="#d42020"/>
+    <line x1="700" y1="310" x2="870" y2="310" stroke="#111"/>
+    <line x1="700" y1="350" x2="870" y2="350" stroke="#d42020" stroke-dasharray="10 5"/>
+    <line x1="700" y1="390" x2="870" y2="390" stroke="#2470c8"/>
+    <line x1="700" y1="430" x2="760" y2="430" stroke="#bbb" stroke-dasharray="4 4"/>
+    <line x1="700" y1="470" x2="870" y2="470" stroke="#d9c400"/>
+    <line x1="700" y1="510" x2="870" y2="510" stroke="#18a5a5"/>
+  </g>
+  <g font-size="15" fill="#222">
+    <text x="880" y="275"><tspan font-weight="700">NEZ</tspan> 5V</text>
+    <text x="880" y="315"><tspan font-weight="700">ÉCRANS</tspan> GND (les deux) + <tspan font-weight="700">NEZ</tspan> GND</text>
+    <text x="880" y="355"><tspan font-weight="700">ÉCRANS</tspan> VCC (les deux), 3,3 V</text>
+    <text x="880" y="395"><tspan font-weight="700">ÉCRANS</tspan> SDA (les deux)</text>
+    <text x="770" y="435" fill="#999">libre</text>
+    <text x="880" y="475"><tspan font-weight="700">ÉCRANS</tspan> SCL (les deux)</text>
+    <text x="880" y="515"><tspan font-weight="700">ŒIL DROIT</tspan> CS</text>
+  </g>
+
+  <rect x="40" y="590" width="700" height="280" rx="12" fill="#fff" stroke="#ccc"/>
+  <text x="60" y="624" font-size="19" font-weight="700" fill="#222">Chaque écran GC9A01 : 8 fils</text>
+  <g font-size="15" fill="#222">
+    <text x="60" y="658" font-weight="700">Écran</text><text x="160" y="658" font-weight="700">Œil gauche</text><text x="300" y="658" font-weight="700">Œil droit</text>
+    <text x="60" y="686">VCC</text><text x="160" y="686">3V3</text><text x="300" y="686">3V3</text>
+    <text x="60" y="710">GND</text><text x="160" y="710">GND</text><text x="300" y="710">GND</text>
+    <text x="60" y="734">SCL</text><text x="160" y="734">D8</text><text x="300" y="734">D8</text>
+    <text x="60" y="758">SDA</text><text x="160" y="758">D10</text><text x="300" y="758">D10</text>
+    <text x="60" y="782">RES</text><text x="160" y="782">D4</text><text x="300" y="782">D4</text>
+    <text x="60" y="806">DC</text><text x="160" y="806">D3</text><text x="300" y="806">D3</text>
+    <text x="60" y="830" font-weight="700" fill="#b0246c">CS</text><text x="160" y="830" font-weight="700" fill="#b0246c">D6</text><text x="300" y="830" font-weight="700" fill="#16807f">D7</text>
+    <text x="60" y="854">BLK (option)</text><text x="160" y="854">D5</text><text x="300" y="854">D5</text>
+  </g>
+  <g font-size="14" fill="#444">
+    <text x="420" y="686">Gauche / droit = côtés du renne,</text>
+    <text x="420" y="706">vus par le renne lui-même.</text>
+    <text x="420" y="740">Les 7 fils communs se rejoignent</text>
+    <text x="420" y="760">dans la cavité (épissure + gaine),</text>
+    <text x="420" y="780">puis un seul fil par broche</text>
+    <text x="420" y="800">va au XIAO.</text>
+    <text x="420" y="834">VCC sur 3V3, jamais sur 5V.</text>
+  </g>
+
+  <rect x="770" y="590" width="390" height="280" rx="12" fill="#fff" stroke="#ccc"/>
+  <text x="790" y="624" font-size="19" font-weight="700" fill="#222">Nez : LED WS2812B Ø10</text>
+  <g font-size="15" fill="#222">
+    <text x="790" y="656">5V  -> 5V du XIAO</text>
+    <text x="790" y="680">GND -> GND</text>
+    <text x="790" y="704">DIN -> résistance 330 Ω -> D0</text>
+  </g>
+  <text x="790" y="728" font-size="13" fill="#555">(DIN = côté de la flèche qui entre)</text>
+  <line x1="790" y1="746" x2="1140" y2="746" stroke="#ddd"/>
+  <g font-size="14" fill="#444">
+    <text x="790" y="772" font-weight="700" fill="#222">Mode batterie externe :</text>
+    <text x="790" y="794">actif par défaut (réglable dans</text>
+    <text x="790" y="814">l'appli), sinon la batterie se coupe</text>
+    <text x="790" y="834">(le renne consommerait trop peu).</text>
+    <text x="790" y="858">Flasher avec la batterie débranchée.</text>
+  </g>
+</svg>
