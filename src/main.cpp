@@ -1,7 +1,7 @@
 // GlowEyes : renne aux yeux animés. Deux écrans GC9A01 dans les coupelles d'œil, un ESP32 dans la tête.
 // Regard qui se promène (saccades), clignements (parfois doubles), pupille qui respire, nez lumineux,
 // pilotage par le point d'accès GlowEyes (web.h), Home Assistant (reseau.h), programmation horaire (programme.h),
-// mise à jour en ligne depuis GitHub (maj.h). Écran de test au démarrage (flèche « haut » + lettre G / D).
+// mise à jour en ligne depuis GitHub (maj.h). Écran de test au démarrage (flèche « haut » + lettre G / D, ou L / R en anglais).
 #include <Arduino.h>
 #include <LovyanGFX.hpp>
 #include <driver/gpio.h>
@@ -60,6 +60,7 @@ static const Caractere CARACTERES[] = {{"calme", 55, 75, 60}, {"normal", 100, 10
 static const int NB_CARACTERES = 3;
 static const char* const STYLES[] = {"réaliste", "manga", "chibi"};
 static const int NB_STYLES = 3;
+uint8_t langue = 0;                                    // langue de l'écran de test : 0 inconnue, 1 fr, 2 en (donnée par l'appli)
 struct { uint8_t caractere = CARACTERE; uint8_t vivacite = 100, amplitude = 100, clignement = 100; uint8_t style = STYLE_YEUX; } A;
 void choisirCaractere(int i) {
   A.caractere = constrain(i, 0, NB_CARACTERES - 1);
@@ -472,6 +473,7 @@ void sauver() {
 void charger() {
   prefs.begin("renne", false);
   reseauCharger(); programmeCharger();
+  langue = prefs.getUChar("langue", 0) % 3;
   choisirCaractere(prefs.getUChar("carac", CARACTERE)); A.style = prefs.getUChar("style", STYLE_YEUX) % NB_STYLES;
   if (!prefs.isKey("teinte")) return;                                  // premier démarrage : valeurs de config.h
   teinteIdx = prefs.getChar("teinte", TEINTE_YEUX); prefs.getBytes("perso", teintePerso, 3);
@@ -503,13 +505,14 @@ void dormir(bool reveilPIR, uint32_t secondes = 0) {                   // seul (
 
 // ------------------------------------------------------------------ écran de test (orientation et câblage)
 void ecranTest() {
+  static const char* const LETTRES[3][2] = {{"G/L", "D/R"}, {"G", "D"}, {"L", "R"}};   // langue inconnue : les deux
   for (int k = 0; k < 2; k++) {
     for (int oy = 0; oy < 240; oy += BANDE) {
       img.fillScreen(TFT_BLACK);
       img.fillTriangle(120, 28 - oy, 78, 96 - oy, 162, 96 - oy, TFT_GREEN);
       img.fillRect(106, 96 - oy, 28, 58, TFT_GREEN);
       img.setTextDatum(textdatum_t::middle_center); img.setTextColor(TFT_WHITE); img.setFont(&fonts::Font4);
-      img.drawString(k == 0 ? "G" : "D", 120, 186 - oy);
+      img.drawString(LETTRES[langue][k], 120, 186 - oy);
       img.pushSprite(k == 0 ? (LGFX_Device*)&ecranG : (LGFX_Device*)&ecranD, 0, oy);
     }
   }

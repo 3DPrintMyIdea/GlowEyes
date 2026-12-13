@@ -25,6 +25,7 @@ bool paMiseAJour() { return majEnCours; }
 static void envoyerEtat() {
   JsonDocument d;
   d["nom"] = nomAppareil(); d["creature"] = CREATURES[PR.creature].nom; d["hote_local"] = nomReseau();
+  d["langue"] = langue == 1 ? "fr" : langue == 2 ? "en" : "";
   JsonArray st = d["styles"].to<JsonArray>(); for (int i = 0; i < NB_STYLES; i++) st.add(STYLES[i]);
   JsonArray cr = d["creatures"].to<JsonArray>(); for (int i = 0; i < NB_CREATURES; i++) cr.add(CREATURES[i].nom); d["version"] = VERSION_RENNE; d["carte"] = CARTE_NOM; d["depot"] = DEPOT_GITHUB;
   remplirYeux(d["yeux"].to<JsonObject>());
@@ -89,6 +90,12 @@ static void demarrerServeur() {
   srv.on("/anim", HTTP_POST, [] { commande(commandeAnim); });
   srv.on("/prog", HTTP_POST, [] { commande(commandeProg); });
   srv.on("/heure", HTTP_POST, [] { JsonDocument d; if (!lire(d)) return; reglerHeure((time_t)d["t"].as<uint32_t>()); envoyerEtat(); });
+  srv.on("/langue", HTTP_POST, [] {                                   // {"l": "fr" | "en"} : langue du téléphone, pour l'écran de test
+    JsonDocument d; if (!lire(d)) return;
+    const char* l = d["l"] | ""; const uint8_t v = !strcmp(l, "fr") ? 1 : !strcmp(l, "en") ? 2 : 0;
+    if (v && v != langue) { langue = v; prefs.putUChar("langue", v); }
+    srv.send(204);
+  });
   srv.on("/cligner", HTTP_POST, [] { cligner(); srv.send(204); });
   srv.on("/clin", HTTP_POST, [] { clinDoeil(); srv.send(204); });
   srv.on("/scan", HTTP_GET, scanner);

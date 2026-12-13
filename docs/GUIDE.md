@@ -83,9 +83,9 @@ After that, updates are installed **from the app**, no cable needed.
 
 ## 4. First power-up
 
-For 4 seconds, each screen shows a **green arrow** and a letter, **G** (left eye) or **D** (right eye).
+For 4 seconds, each screen shows a **green arrow** and a letter, **L** (left eye) or **R** (right eye). Until the app has been opened once from a phone, the screens show **G/L** and **D/R** (French and English letters together); after that, only the letter of your phone's language.
 - **The arrow must point to the top of the head.** If not, turn the screen in its socket (or change `ROTATION_G` / `ROTATION_D` in config.h).
-- **The letter G must show in the creature's left eye.** If not, swap the two CS wires, or swap the two screens.
+- **The letter L (or G/L) must show in the creature's left eye.** If not, swap the two CS wires, or swap the two screens.
 - On a creature with side eyes (reindeer), both eyes glance **towards the muzzle** together. If they glance backwards, swap the two screens.
 
 ## 5. The GlowEyes app

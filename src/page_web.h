@@ -334,7 +334,8 @@ let toastT;function toast(m,bad){const t=$('toast');t.textContent=m;t.className=
 function haptic(){if(navigator.vibrate)navigator.vibrate(8)}
 async function post(p,o){busy++;haptic();try{const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:o?JSON.stringify(o):''});
 if(r.status==200&&(r.headers.get('Content-Type')||'').includes('json')){S=await r.json();draw()}}catch(e){toast(T.off,1)}busy--}
-async function load(){if(busy)return;try{const r=await fetch('/etat',{cache:'no-store'});S=await r.json();document.body.classList.remove('wait','offline');draw();syncClock()}
+function syncLang(){const l=FR?'fr':'en';if(S.langue!==l){S.langue=l;fetch('/langue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({l})}).catch(()=>{})}}
+async function load(){if(busy)return;try{const r=await fetch('/etat',{cache:'no-store'});S=await r.json();document.body.classList.remove('wait','offline');draw();syncClock();syncLang()}
 catch(e){document.body.classList.add('offline');$('status').innerHTML=`<span class="dot bad"></span>${T.off}`}}
 let synced=false;
 function syncClock(){if(synced)return;synced=true;const now=Math.floor(Date.now()/1000);
