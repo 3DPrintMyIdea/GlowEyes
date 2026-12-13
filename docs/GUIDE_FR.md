@@ -20,7 +20,7 @@ Ce guide explique comment donner des yeux animés à une créature imprimée en 
 | 1 | **Batterie externe USB** (power bank) + câble USB court | Ou un chargeur USB sur secteur. Un câble à fiche **coudée** facilite le rangement. |
 | ≈ 4 m | Fil souple silicone 26 à 28 AWG | Fils soudés : les connecteurs Dupont sont trop gros pour passer dans une tête. |
 | | Gaine thermorétractable | Pour isoler chaque soudure. |
-| option | LED **WS2812B** sur carte ronde Ø10 + résistance de **330 Ω** | Le nez lumineux. Ajouter une diode 1N4148 si le nez scintille (voir plus bas). |
+| option | LED **WS2812B** sur petite carte (≈ 10 mm) + résistance de **330 Ω** | Le nez lumineux. Ajouter une diode 1N4148 si le nez scintille (voir plus bas). |
 | option | Connecteur Dupont 2 x 6 | Entre la carte et les fils des yeux, pour pouvoir tout démonter. |
 | option | Détecteur de présence AM312 | Le renne s'endort et se réveille au passage. |
 
@@ -32,7 +32,7 @@ Les pièces utilisées pour le renne des photos (Amazon France, liens sans affil
 |---|---|---|
 | Écrans (lot de 2) | [AYWHP GC9A01 1,28" lot de 2](https://www.amazon.fr/dp/B0HG15P8BZ) | Puce **GC9A01**, **240 x 240**, carte ronde Ø38. Pas les écrans ronds 0,71" ni les GC9A01 « bare » à nappe. |
 | Carte ESP32 | [ESP32-S3 Super Mini (Ulegqin)](https://www.amazon.fr/dp/B0GY7SQGXV) | **ESP32-S3** (pas S2 ni C3) au format Super Mini, avec USB-C. Autre choix : [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html). |
-| LED du nez | [BTF-LIGHTING WS2812B](https://www.amazon.fr/dp/B088K6C7TJ) | **WS2812B** sur petite carte ronde Ø10 (3 plots : 5V, GND, DIN). Un lot suffit pour des années. |
+| LED du nez | [BTF-LIGHTING WS2812B](https://www.amazon.fr/dp/B088K6C7TJ) | Une plaque de 100 LED **WS2812B** prédécoupée : une seule LED détachée suffit pour le nez (3 plots : 5V, GND, DIN). Une LED seule sur carte ronde Ø10 marche aussi. La plaque suffit pour des années. |
 | Aimants (fixation des yeux) | [Aimants néodyme 6 x 3 mm](https://www.amazon.fr/dp/B00Z7ZBTLC) | Ø6 x 3 mm, N52. |
 | Batterie externe | Magasin Action, ≈ 10 € (10 000 mAh) | N'importe laquelle avec une sortie USB 5 V. |
 
