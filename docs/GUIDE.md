@@ -34,7 +34,7 @@ The parts used for the reindeer in the photos (Amazon France, no affiliate links
 | ESP32 board | [ESP32-S3 Super Mini (Ulegqin)](https://www.amazon.fr/dp/B0GY7SQGXV) | **ESP32-S3** (not S2 or C3) in the Super Mini format, with USB-C. Alternative: [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html). |
 | Nose LED | [BTF-LIGHTING WS2812B](https://www.amazon.fr/dp/B088K6C7TJ) | A pre-scored panel of 100 **WS2812B** LEDs: snap off a single LED for the nose (3 pads: 5V, GND, DIN). A single LED on a Ø10 round board works too. The panel lasts for years. |
 | Magnets (eye mounting) | [Neodymium magnets 6 x 3 mm](https://www.amazon.fr/dp/B00Z7ZBTLC) | Ø6 x 3 mm, N52. |
-| Power bank | Any 10,000 mAh power bank | Any model with a 5 V USB output. |
+| Power bank | Action Re-Load 5,000 mAh (100 x 65 x 16 mm) | For the reindeer's head: a slim model, **100 x 65 x 16 mm max**. Any 5 V USB output. |
 
 Silicone wire, heat-shrink and the 330 Ω resistor: any brand will do.
 
@@ -111,14 +111,14 @@ Size of the most common screen module (check yours):
 - **4 mm** thick at the edge, components in the middle of the back.
 
 What works well on the reindeer:
-- **The eye**: an opening of about Ø33 in front of the screen, a Ø39.2 seat for the round board, a notch for the tab (so the screen can't turn), then a 1 mm foam ring and a spacer that presses the screen against the wall. **No dome needed**: the bare screen behind the eyelid looks great.
+- **The eye**: an opening of about Ø33 in front of the screen, a Ø39.2 seat for the round board, a notch for the tab (so the screen can't turn), then a ring of 1 mm **adhesive foam** stuck on the screen edge and a spacer that presses the screen against the wall. Put **a dot of glue** on the spacer once it is in place, so it can't shift when you handle the head. **No dome needed**: the bare screen behind the eyelid looks great.
 - **Taking it apart**: each eye cup is held by 2 Ø6 x 3 magnets, with 2 magnets facing them. No glue.
-- **Wires**: a Ø9 channel per eye leading to a cavity that holds the board and the power bank. Leave room for the USB plug.
+- **Wires**: a Ø12 channel per eye leading to a cavity that holds the board and the power bank. Leave room for the USB plug.
 - **An already printed creature**: with low infill, a head can be hollowed with a rotary tool and drilled with a long bit. Planning the cavity in the file before printing is much easier.
 
 ## 7. Battery life
 
-About 1 W in total: eyes, red nose and WiFi. A 10,000 mAh power bank lasts about **25 to 30 hours** (estimate). For every evening of the season, a USB charger is a better fit.
+About 1 W in total: eyes, red nose and WiFi. A 5,000 mAh power bank lasts about **12 to 15 hours** (estimate), a 10,000 mAh one twice as long. For every evening of the season, a USB charger is a better fit.
 
 **Power bank** mode is on by default (Settings tab). The creature never goes into deep sleep, otherwise the power bank would think nothing is plugged in and switch itself off.
 
