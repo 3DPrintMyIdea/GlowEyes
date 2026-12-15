@@ -94,7 +94,7 @@ static void appareil(JsonDocument& d, const char* nom, const char* cle) {
   d["avty_t"] = BASE + "/dispo";
   JsonObject dev = d["dev"].to<JsonObject>();
   dev["ids"].to<JsonArray>().add("gloweyes_" + ID);
-  dev["name"] = nomAppareil(); dev["mdl"] = String(CREATURES[PR.creature].nom) + " " + CARTE_NOM; dev["mf"] = "3DPrint My Idea"; dev["sw"] = VERSION_RENNE;
+  dev["name"] = nomAppareil(); dev["mdl"] = String(CREATURES[PR.creature].nom) + " " + CARTE_NOM; dev["mf"] = CREDIT_AUTEUR; dev["sw"] = VERSION_RENNE;
 }
 
 static void effacerAncien(const char* type, const char* cle) {        // entité de l'ancien nom GlowDeer (avant 1.5)

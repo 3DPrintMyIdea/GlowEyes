@@ -2,6 +2,8 @@
 
 *Version française : [GUIDE_FR.md](GUIDE_FR.md)*
 
+*GlowEyes is made by **[3DPrint My Idea](https://3dprintmyidea.fr)**. Follow and like it on [MakerWorld](https://makerworld.com/en/@3DPrintMyIDea) to see the next creatures.*
+
 This guide shows how to give a 3D-printed creature animated eyes: two round screens, a small ESP32 board, a USB power bank and, optionally, a glowing nose. Everything is then set from your phone, with no app to install.
 
 <p>
@@ -127,3 +129,7 @@ About 1 W in total: eyes, red nose and WiFi. A 5,000 mAh power bank lasts about 
 The reindeer in the photos is the beautiful model by **O.HA 3D** on MakerWorld. To fit the electronics, its head, eye cups and muzzle were modified: a cavity under the tuft of fur, channels to the eyes and nose, and screen seats. Those files remain their designer's and **can't be shared without permission**. The designer has been asked. If the answer is yes, they'll be added here.
 
 Meanwhile, everything electronic is free: the firmware, the app and this guide. Questions and ideas are welcome in the repository's [Issues](../../../issues).
+
+---
+
+*GlowEyes, its app and this guide are made by [3DPrint My Idea](https://3dprintmyidea.fr). Built one? Share a photo and tag 3DPrint My Idea, and leave a like on [MakerWorld](https://makerworld.com/en/@3DPrintMyIDea).*

@@ -4,6 +4,8 @@
 
 Animated eyes for 3D-printed creatures (starting with a reindeer, more to come): two round GC9A01 screens (240×240), an optional WS2812B LED in the nose, an ESP32 and a USB power bank in the head, and a phone web app over the creature's own WiFi hotspot. No app to install, no cloud.
 
+**Made by [3DPrint My Idea](https://3dprintmyidea.fr)**, a 3D printing workshop in the Vosges (France). If you like it, follow and like [3DPrint My Idea on MakerWorld](https://makerworld.com/en/@3DPrintMyIDea): it is what keeps new creatures coming.
+
 **👉 Build guide: [English](docs/GUIDE.md) · [Français](docs/GUIDE_FR.md)** (parts, wiring, flashing from the browser, the app, fitting the eyes)
 
 *Français plus bas.*

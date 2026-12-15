@@ -11,6 +11,8 @@
 #include <ESPmDNS.h>
 #include <Update.h>
 #include "page_web.h"
+static_assert(creditContenu(PAGE_WEB, ">" CREDIT_AUTEUR "</a>") && creditContenu(PAGE_WEB, "href=\"" CREDIT_MW "\""),
+              "Required Notice (LICENSE): the app footer must keep the 3DPrint My Idea credit / garder la mention 3DPrint My Idea en bas de l'appli");
 #include "icone.h"
 
 static WebServer srv(80);
@@ -27,7 +29,7 @@ static void envoyerEtat() {
   d["nom"] = nomAppareil(); d["creature"] = CREATURES[PR.creature].nom; d["hote_local"] = nomReseau();
   d["langue"] = langue == 1 ? "fr" : langue == 2 ? "en" : "";
   JsonArray st = d["styles"].to<JsonArray>(); for (int i = 0; i < NB_STYLES; i++) st.add(STYLES[i]);
-  JsonArray cr = d["creatures"].to<JsonArray>(); for (int i = 0; i < NB_CREATURES; i++) cr.add(CREATURES[i].nom); d["version"] = VERSION_RENNE; d["carte"] = CARTE_NOM; d["depot"] = DEPOT_GITHUB;
+  JsonArray cr = d["creatures"].to<JsonArray>(); for (int i = 0; i < NB_CREATURES; i++) cr.add(CREATURES[i].nom); d["version"] = VERSION_RENNE; d["credit"] = CREDIT_LIGNE; d["carte"] = CARTE_NOM; d["depot"] = DEPOT_GITHUB;
   remplirYeux(d["yeux"].to<JsonObject>());
   remplirNez(d["nez"].to<JsonObject>());
   remplirAnim(d["anim"].to<JsonObject>());
