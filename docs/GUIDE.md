@@ -11,7 +11,7 @@ This guide shows how to give a 3D-printed creature animated eyes: two round scre
 <img src="renne_profil.jpg" width="320" alt="Close-up: animated eye and glowing nose">
 </p>
 
-*The reindeer in the photos is the "Rentier 75cm NoAMS" model by O.HA 3D (MakerWorld). Its modified parts are not shared here: they remain their designer's files (see [What about the reindeer?](#what-about-the-reindeer)).*
+*The reindeer in the photos is the "Rentier 75cm NoAMS" model by O.HA 3D (MakerWorld). With the designer's permission, its modified parts are shared as a print profile on the original model (see [What about the reindeer?](#what-about-the-reindeer)).*
 
 ## 1. Parts
 
@@ -126,9 +126,9 @@ About 1 W in total: eyes, red nose and WiFi. A 5,000 mAh power bank lasts about 
 
 ## What about the reindeer?
 
-The reindeer in the photos is the beautiful model by **O.HA 3D** on MakerWorld. To fit the electronics, its head, eye cups and muzzle were modified: a cavity under the tuft of fur, channels to the eyes and nose, and screen seats. Those files remain their designer's and **can't be shared without permission**. The designer has been asked. If the answer is yes, they'll be added here.
+The reindeer in the photos is the beautiful model by **O.HA 3D** on MakerWorld. To fit the electronics, its head, eye cups, tuft, muzzle and nose were modified: a cavity under the tuft of fur for the board and the power bank, channels to the eyes and nose, screen seats, plus a case for the board and screen spacers. **With the designer's permission, these parts are shared as a print profile on the original model: [Animated Screen Eyes + Glowing Nose (GlowEyes)](https://makerworld.com/en/models/3373859-rentier-75cm-noams#profileId-4420344).** The reindeer itself stays under its designer's licence: give the original model a boost!
 
-Meanwhile, everything electronic is free: the firmware, the app and this guide. Questions and ideas are welcome in the repository's [Issues](../../../issues).
+Everything electronic is free for personal use: the firmware, the app and this guide. Questions and ideas are welcome in the repository's [Issues](../../../issues).
 
 ---
 

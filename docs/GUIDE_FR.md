@@ -11,7 +11,7 @@ Ce guide explique comment donner des yeux animés à une créature imprimée en 
 <img src="renne_profil.jpg" width="320" alt="Gros plan : œil animé et nez lumineux">
 </p>
 
-*Le renne de la photo est le modèle « Rentier 75cm NoAMS » d'O.HA 3D (MakerWorld). Ses pièces modifiées ne sont pas partagées ici : elles restent les fichiers de leur auteur (voir [Et le renne ?](#et-le-renne-)).*
+*Le renne de la photo est le modèle « Rentier 75cm NoAMS » d'O.HA 3D (MakerWorld). Avec l'accord de son auteur, ses pièces modifiées sont partagées en profil d'impression sur le modèle d'origine (voir [Et le renne ?](#et-le-renne-)).*
 
 ## 1. Le matériel
 
@@ -126,9 +126,9 @@ Le mode **batterie externe** est actif par défaut (onglet Réglages). La créat
 
 ## Et le renne ?
 
-Le renne de la photo est le très beau modèle d'**O.HA 3D** sur MakerWorld. Pour y loger l'électronique, sa tête, ses coupelles d'yeux et son museau ont été modifiés : une cavité sous la touffe de poils, des canaux vers les yeux et le nez, et des logements d'écran. Ces fichiers restent ceux de leur auteur et **ne peuvent pas être partagés sans son accord**. La demande lui a été faite. Si la réponse est oui, ils arriveront ici.
+Le renne de la photo est le très beau modèle d'**O.HA 3D** sur MakerWorld. Pour y loger l'électronique, sa tête, ses coupelles d'yeux, sa touffe, son museau et son nez ont été modifiés : une cavité sous la touffe de poils pour la carte et la batterie, des canaux vers les yeux et le nez, des logements d'écran, plus un boîtier de carte et des entretoises d'écran. **Avec l'accord de son auteur, ces pièces sont partagées en profil d'impression sur le modèle d'origine : [Animated Screen Eyes + Glowing Nose (GlowEyes)](https://makerworld.com/fr/models/3373859-rentier-75cm-noams#profileId-4420344).** Le renne reste sous la licence de son auteur : pensez à booster le modèle d'origine !
 
-En attendant, tout ce qui est électronique est libre : le programme, l'appli et ce guide. Questions et idées sont les bienvenues dans les [Issues](../../../issues) du dépôt.
+Tout ce qui est électronique est gratuit pour un usage personnel : le programme, l'appli et ce guide. Questions et idées sont les bienvenues dans les [Issues](../../../issues) du dépôt.
 
 ---
 
