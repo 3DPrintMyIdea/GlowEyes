@@ -34,7 +34,7 @@ Les pièces utilisées pour le renne des photos (Amazon France, liens sans affil
 | Carte ESP32 | [ESP32-S3 Super Mini (Ulegqin)](https://www.amazon.fr/dp/B0GY7SQGXV) | **ESP32-S3** (pas S2 ni C3) au format Super Mini, avec USB-C. Autre choix : [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html). |
 | LED du nez | [BTF-LIGHTING WS2812B](https://www.amazon.fr/dp/B088K6C7TJ) | Une plaque de 100 LED **WS2812B** prédécoupée : une seule LED détachée suffit pour le nez (3 plots : 5V, GND, DIN). Une LED seule sur carte ronde Ø10 marche aussi. La plaque suffit pour des années. |
 | Aimants (fixation des yeux) | [Aimants néodyme 6 x 3 mm](https://www.amazon.fr/dp/B00Z7ZBTLC) | Ø6 x 3 mm, N52. |
-| Batterie externe | Magasin Action, ≈ 10 € (10 000 mAh) | N'importe laquelle avec une sortie USB 5 V. |
+| Batterie externe | Action Re-Load 5 000 mAh (100 x 65 x 16 mm) | Pour la tête du renne : un modèle fin, **100 x 65 x 16 mm au maximum**. Sortie USB 5 V. |
 
 Fil silicone, gaine thermo et résistance de 330 Ω : n'importe quel modèle fait l'affaire.
 
@@ -111,14 +111,14 @@ Cotes du module écran le plus courant (à vérifier sur le vôtre) :
 - **4 mm** d'épaisseur au bord, composants au centre du dos.
 
 Ce qui marche bien sur le renne :
-- **L'œil** : une ouverture de Ø33 environ devant l'écran, un logement Ø39,2 pour la carte ronde, une encoche pour la languette (l'écran ne peut pas tourner), puis une rondelle de mousse de 1 mm et une entretoise qui plaque l'écran contre la paroi. **Pas besoin de dôme** : l'écran nu derrière la paupière rend très bien.
+- **L'œil** : une ouverture de Ø33 environ devant l'écran, un logement Ø39,2 pour la carte ronde, une encoche pour la languette (l'écran ne peut pas tourner), puis une rondelle d'**adhésif moussé** de 1 mm collée sur le bord de l'écran et une entretoise qui plaque l'écran contre la paroi. Mettez **un point de colle** sur l'entretoise une fois en place, pour qu'elle ne bouge pas quand on manipule la tête. **Pas besoin de dôme** : l'écran nu derrière la paupière rend très bien.
 - **Le démontage** : chaque coupelle d'œil tient par 2 aimants Ø6 x 3, avec 2 aimants en face. Aucune colle.
-- **Les fils** : un canal de Ø9 par œil vers une cavité qui reçoit la carte et la batterie externe. Prévoyez la place de la fiche USB.
+- **Les fils** : un canal de Ø12 par œil vers une cavité qui reçoit la carte et la batterie externe. Prévoyez la place de la fiche USB.
 - **Une créature déjà imprimée** : avec un remplissage faible, une tête se creuse à l'outil rotatif et se perce au foret long. C'est plus simple de prévoir la cavité dans le fichier avant l'impression.
 
 ## 7. Autonomie
 
-Environ 1 W au total : yeux, nez rouge et WiFi. Une batterie externe de 10 000 mAh tient donc **25 à 30 heures** environ (estimation). Pour un allumage tous les soirs, branchez plutôt un chargeur USB.
+Environ 1 W au total : yeux, nez rouge et WiFi. Une batterie externe de 5 000 mAh tient donc **12 à 15 heures** environ (estimation), une 10 000 mAh deux fois plus. Pour un allumage tous les soirs, branchez plutôt un chargeur USB.
 
 Le mode **batterie externe** est actif par défaut (onglet Réglages). La créature ne se met jamais en veille profonde, sinon la batterie externe, qui croit que plus rien n'est branché, se couperait toute seule.
 
