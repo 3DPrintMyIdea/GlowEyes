@@ -2,6 +2,8 @@
 
 *English version: [GUIDE.md](GUIDE.md)*
 
+*GlowEyes est créé par **[3DPrint My Idea](https://3dprintmyidea.fr)**, atelier d'impression 3D dans les Vosges. Suivez et likez l'atelier sur [MakerWorld](https://makerworld.com/fr/@3DPrintMyIDea) pour voir arriver les prochaines créatures.*
+
 Ce guide explique comment donner des yeux animés à une créature imprimée en 3D : deux écrans ronds, une petite carte ESP32, une batterie externe USB et, en option, un nez lumineux. Tout se règle ensuite depuis le téléphone, sans appli à installer.
 
 <p>
@@ -127,3 +129,7 @@ Le mode **batterie externe** est actif par défaut (onglet Réglages). La créat
 Le renne de la photo est le très beau modèle d'**O.HA 3D** sur MakerWorld. Pour y loger l'électronique, sa tête, ses coupelles d'yeux et son museau ont été modifiés : une cavité sous la touffe de poils, des canaux vers les yeux et le nez, et des logements d'écran. Ces fichiers restent ceux de leur auteur et **ne peuvent pas être partagés sans son accord**. La demande lui a été faite. Si la réponse est oui, ils arriveront ici.
 
 En attendant, tout ce qui est électronique est libre : le programme, l'appli et ce guide. Questions et idées sont les bienvenues dans les [Issues](../../../issues) du dépôt.
+
+---
+
+*GlowEyes, son appli et ce guide sont créés par [3DPrint My Idea](https://3dprintmyidea.fr). Vous en avez fabriqué un ? Partagez une photo en identifiant 3DPrint My Idea et laissez un like sur [MakerWorld](https://makerworld.com/fr/@3DPrintMyIDea).*

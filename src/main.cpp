@@ -7,6 +7,7 @@
 #include <driver/gpio.h>
 #include <esp_sleep.h>
 #include "config.h"
+#include "credits.h"   // mention de l'auteur (Required Notice de la licence)
 #include "textures_oeil.h"   // blanc d'œil, motif d'iris, reflets, teintes (outils/exporter_textures.py)
 
 #if CONFIG_IDF_TARGET_ESP32
@@ -513,6 +514,8 @@ void ecranTest() {
       img.fillRect(106, 96 - oy, 28, 58, TFT_GREEN);
       img.setTextDatum(textdatum_t::middle_center); img.setTextColor(TFT_WHITE); img.setFont(&fonts::Font4);
       img.drawString(LETTRES[langue][k], 120, 186 - oy);
+      img.setFont(&fonts::Font2); img.setTextColor(0xFD20);                              // crédit : « 3DPrint » | « My Idea »
+      img.drawString(k == 0 ? "3DPrint" : "My Idea", 120, 216 - oy);
       img.pushSprite(k == 0 ? (LGFX_Device*)&ecranG : (LGFX_Device*)&ecranD, 0, oy);
     }
   }
@@ -549,6 +552,7 @@ void setup() {
   } else { ecranG.sleep(); ecranD.sleep(); }
   E.dernierPassage = millis();
   if (reveilParPIR) { E.prochainClign = millis() + 250; E.sourire = 1; }                 // réveil : petit air content
+  Serial.printf(CREDIT_LIGNE " - " CREDIT_SITE "\n");
   Serial.printf("GlowEyes %s (%s, %lu MHz, %lu ko libres) : sprite 240x%d, batterie %d mV, WiFi maison %s, point d'accès %s\n", VERSION_RENNE, CARTE_NOM,
                 (unsigned long)getCpuFrequencyMhz(), (unsigned long)(ESP.getFreeHeap() / 1024), BANDE, vbat_mV(), reseauConfigure() ? W.ssid.c_str() : "non", paActif() ? nomAppareil() : "non");
 }

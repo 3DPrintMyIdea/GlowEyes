@@ -2,7 +2,7 @@
 // Même appli pour toutes les créatures : le nom et la créature (renne, lapin…) se choisissent dans Réglages.
 // Quatre onglets (Yeux, Nez, Horaires, Réglages) avec une barre en bas, comme une appli de téléphone.
 #pragma once
-static const char PAGE_WEB[] PROGMEM = R"=====(<!DOCTYPE html>
+static constexpr char PAGE_WEB[] PROGMEM = R"=====(<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0f1e"><title>…</title>
 <link rel="icon" href="/icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icone.png">
@@ -154,7 +154,7 @@ details .chev{transition:transform .25s;color:var(--dim)}details[open] .chev{tra
 background:rgba(30,32,60,.95);border:1px solid var(--line);color:var(--txt);padding:10px 16px;border-radius:16px;font-size:14px;
 box-shadow:0 10px 30px rgba(0,0,0,.45);transition:.3s;max-width:calc(100% - 40px);text-align:center;z-index:6;display:flex;gap:8px;align-items:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}#toast.bad{border-color:var(--bad)}
-footer{text-align:center;color:var(--dim);font-size:12px;margin:18px 0 4px;opacity:.6}
+footer{text-align:center;color:var(--dim);font-size:12px;margin:18px 0 4px}footer .v{opacity:.6}footer a{color:var(--acc2);text-decoration:none;font-weight:600}.credit{margin-top:6px;line-height:1.6}
 </style></head><body class="wait"><div class="wrap">
 <header>
 <svg id="logo" viewBox="0 0 120 120"></svg>
@@ -249,7 +249,7 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin:18px 0 4px;opaci
 <div class="btns"><button class="btn main" id="mqSave" data-t="saveRestart"></button></div>
 <div class="note" data-t="haNote"></div>
 </details>
-<footer id="foot"></footer>
+<footer><div class="v" id="foot"></div><div class="credit"><span data-t="by"></span> <a href="https://3dprintmyidea.fr" target="_blank" rel="noopener">3DPrint My Idea</a><br><a href="https://makerworld.com/en/@3DPrintMyIDea" target="_blank" rel="noopener" data-t="mwLike"></a></div></footer>
 </section>
 </main>
 </div>
@@ -261,7 +261,7 @@ const T=FR?{eyes:'Yeux',nose:'Nez',color:'Couleur',bright:'Luminosité',blink:'C
 mood:'Caractère',styleL:'Style',stl:{'réaliste':'Réaliste',manga:'Manga',chibi:'Chibi'},who:'Créature et nom',crea:'Créature',nomL:'Nom (et WiFi)',wifi:'WiFi de la maison',
 crs:{renne:'Renne',lapin:'Lapin'},on:'Connecté',off:'Hors ligne',lit:'Allumés',unlit:'Éteints',litN:'Allumé',unlitN:'Éteint',
 tabs:['Yeux','Nez','Horaires','Réglages'],prog:'Horaires',progOn:"S'allume et s'éteint tout seul aux heures choisies.",add:'Ajouter',tz:'Fuseau horaire',
-save:'Enregistrer',saved:'Enregistré',from:'De',to:'à',del:'Supprimer',clock:'Il est ',unknown:'Heure inconnue',
+by:'Créé par',mwLike:'♥ Suivre et liker sur MakerWorld',save:'Enregistrer',saved:'Enregistré',from:'De',to:'à',del:'Supprimer',clock:'Il est ',unknown:'Heure inconnue',
 days:['L','M','M','J','V','S','D'],ssid:'Nom du WiFi',pass:'Mot de passe',
 host:'Adresse de Home Assistant (MQTT)',user:'Utilisateur',forget:'Oublier',saveRestart:'Enregistrer',
 netNote:"Avec le WiFi de la maison : heure exacte, mises à jour et Home Assistant. Le WiFi {n} reste disponible.",
@@ -277,7 +277,7 @@ cr:{renne:['le renne','Le renne'],lapin:['le lapin','Le lapin']}}
 mood:'Mood',styleL:'Style',stl:{'réaliste':'Realistic',manga:'Manga',chibi:'Chibi'},who:'Creature and name',crea:'Creature',nomL:'Name (and WiFi)',wifi:'Home WiFi',
 crs:{renne:'Reindeer',lapin:'Bunny'},on:'Connected',off:'Offline',lit:'On',unlit:'Off',litN:'On',unlitN:'Off',
 tabs:['Eyes','Nose','Schedule','Settings'],prog:'Schedule',progOn:'Turns itself on and off at the chosen times.',add:'Add',tz:'Time zone',
-save:'Save',saved:'Saved',from:'From',to:'to',del:'Remove',clock:'It is ',unknown:'Time unknown',
+by:'Made by',mwLike:'♥ Follow and like on MakerWorld',save:'Save',saved:'Saved',from:'From',to:'to',del:'Remove',clock:'It is ',unknown:'Time unknown',
 days:['M','T','W','T','F','S','S'],ssid:'WiFi name',pass:'Password',
 host:'Home Assistant address (MQTT)',user:'User',forget:'Forget',saveRestart:'Save',
 netNote:'With home WiFi: exact time, updates and Home Assistant. The {n} WiFi stays available.',
