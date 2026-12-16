@@ -198,6 +198,7 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin:18px 0 4px}foote
 <div class="top"><span class="ic" data-i="clock"></span><div><h2 data-t="prog"></h2><small id="clock"></small></div>
 <label class="tog"><input type="checkbox" id="progOn"><span></span></label></div>
 <div class="note" data-t="progOn"></div>
+<div class="note" id="progNow"></div>
 <div id="plages"></div>
 <div class="btns"><button class="btn" id="plAdd"><span data-i="plus"></span><span data-t="add"></span></button>
 <button class="btn main" id="progSave" data-t="save"></button></div>
@@ -209,6 +210,11 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin:18px 0 4px}foote
 </section>
 
 <section class="tab" id="t3">
+<div class="card">
+<div class="top"><span class="ic" data-i="globe"></span><div><h2>Langue · Language</h2></div></div>
+<div class="seg" id="lang"><button data-l="fr">Français</button><button data-l="en">English</button></div>
+</div>
+
 <div class="card">
 <div class="top"><span class="ic" data-i="paw"></span><div><h2 data-t="who"></h2></div></div>
 <div class="two"><div class="f"><label data-t="crea"></label><select id="crea"></select></div>
@@ -256,12 +262,13 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin:18px 0 4px}foote
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
-const FR=(navigator.language||'').startsWith('fr');
+const FR=(localStorage.getItem('lang')||navigator.language||'').startsWith('fr');
 const T=FR?{eyes:'Yeux',nose:'Nez',color:'Couleur',bright:'Luminosité',blink:'Cligner',wink:"Clin d'œil",effect:'Effet',custom:'Perso',rainbow:'Arc-en-ciel',
 mood:'Caractère',styleL:'Style',stl:{'réaliste':'Réaliste',manga:'Manga',chibi:'Chibi'},who:'Créature et nom',crea:'Créature',nomL:'Nom (et WiFi)',wifi:'WiFi de la maison',
 crs:{renne:'Renne',lapin:'Lapin'},on:'Connecté',off:'Hors ligne',lit:'Allumés',unlit:'Éteints',litN:'Allumé',unlitN:'Éteint',
-tabs:['Yeux','Nez','Horaires','Réglages'],prog:'Horaires',progOn:"S'allume et s'éteint tout seul aux heures choisies.",add:'Ajouter',tz:'Fuseau horaire',
-by:'Créé par',mwLike:'♥ Suivre et liker sur MakerWorld',save:'Enregistrer',saved:'Enregistré',from:'De',to:'à',del:'Supprimer',clock:'Il est ',unknown:'Heure inconnue',
+tabs:['Yeux','Nez','Horaires','Réglages'],prog:"Heures d'allumage",progOn:"Allumé pendant les plages ci-dessous, éteint en dehors. Entre deux, tu peux toujours l'allumer ou l'éteindre à la main.",
+nowOn:'En ce moment : dans une plage, allumé',nowOff:'En ce moment : hors plage, éteint',progOff:"Programmation coupée : allumage et extinction à la main seulement.",progNone:'Aucune plage : ajoute-en une pour programmer.',add:'Ajouter',tz:'Fuseau horaire',
+by:'Créé par',mwLike:'♥ Suivre et liker sur MakerWorld',save:'Enregistrer',saved:'Enregistré',from:'Allumé de',to:'jusqu\'à',del:'Supprimer',clock:'Il est ',unknown:'Heure inconnue',
 days:['L','M','M','J','V','S','D'],ssid:'Nom du WiFi',pass:'Mot de passe',
 host:'Adresse de Home Assistant (MQTT)',user:'Utilisateur',forget:'Oublier',saveRestart:'Enregistrer',
 netNote:"Avec le WiFi de la maison : heure exacte, mises à jour et Home Assistant. Le WiFi {n} reste disponible.",
@@ -276,8 +283,9 @@ cr:{renne:['le renne','Le renne'],lapin:['le lapin','Le lapin']}}
 :{eyes:'Eyes',nose:'Nose',color:'Colour',bright:'Brightness',blink:'Blink',wink:'Wink',effect:'Effect',custom:'Custom',rainbow:'Rainbow',
 mood:'Mood',styleL:'Style',stl:{'réaliste':'Realistic',manga:'Manga',chibi:'Chibi'},who:'Creature and name',crea:'Creature',nomL:'Name (and WiFi)',wifi:'Home WiFi',
 crs:{renne:'Reindeer',lapin:'Bunny'},on:'Connected',off:'Offline',lit:'On',unlit:'Off',litN:'On',unlitN:'Off',
-tabs:['Eyes','Nose','Schedule','Settings'],prog:'Schedule',progOn:'Turns itself on and off at the chosen times.',add:'Add',tz:'Time zone',
-by:'Made by',mwLike:'♥ Follow and like on MakerWorld',save:'Save',saved:'Saved',from:'From',to:'to',del:'Remove',clock:'It is ',unknown:'Time unknown',
+tabs:['Eyes','Nose','Schedule','Settings'],prog:'On hours',progOn:'On during the time slots below, off the rest of the time. In between, you can still switch it on or off by hand.',
+nowOn:'Right now: inside a slot, on',nowOff:'Right now: outside the slots, off',progOff:'Schedule off: switched on and off by hand only.',progNone:'No time slot yet: add one to set a schedule.',add:'Add',tz:'Time zone',
+by:'Made by',mwLike:'♥ Follow and like on MakerWorld',save:'Save',saved:'Saved',from:'On from',to:'until',del:'Remove',clock:'It is ',unknown:'Time unknown',
 days:['M','T','W','T','F','S','S'],ssid:'WiFi name',pass:'Password',
 host:'Home Assistant address (MQTT)',user:'User',forget:'Forget',saveRestart:'Save',
 netNote:'With home WiFi: exact time, updates and Home Assistant. The {n} WiFi stays available.',
@@ -428,8 +436,9 @@ const fx=$('fx');if(K.f!==(K.f=n.effect)){fx.innerHTML='';S.effets.forEach(e=>{c
 b.innerHTML=`<i class="fx fx-${e}"></i>${cap(nm(e))}`;b.onclick=()=>{fx.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');post('/nez',{effect:e})};fx.appendChild(b)})}
 drawProg();drawNet();drawUpd();$('foot').textContent=`GlowEyes ${S.version} · ${S.carte}`}
 function drawProg(){const p=S.prog;$('progOn').checked=p.actif;
+$('progNow').textContent=!p.actif?T.progOff:!p.plages.length?T.progNone:p.voulu==1?'● '+T.nowOn:p.voulu==0?'○ '+T.nowOff:'';
 const d=p.heure?new Date(p.heure*1000):null;
-$('clock').textContent=d?T.clock+d.toLocaleString(FR?'fr-FR':undefined,{weekday:'long',hour:'2-digit',minute:'2-digit'}):T.unknown;
+$('clock').textContent=d?T.clock+d.toLocaleString(FR?'fr-FR':'en-GB',{weekday:'long',hour:'2-digit',minute:'2-digit'}):T.unknown;
 if(!plDirty&&K.p!==(K.p=JSON.stringify(p.plages)+p.tz)){PL=p.plages.map(o=>({...o}));renderPL();$('tz').value=p.tz;
 if(![...$('tz').options].some(o=>o.value==p.tz)){const o=el('option','',p.tz);o.value=p.tz;$('tz').appendChild(o);$('tz').value=p.tz}}}
 function renderPL(){const box=$('plages');box.innerHTML='';PL.forEach((p,i)=>{const w=el('div','pl'),dy=el('div','days');
@@ -460,6 +469,7 @@ $('eyesOn').onchange=e=>post('/yeux',{state:e.target.checked?'ON':'OFF'});
 $('noseOn').onchange=e=>post('/nez',{state:e.target.checked?'ON':'OFF'});
 $('blink').onclick=()=>{post('/cligner');const g=$('logo');g.classList.remove('blink');void g.offsetWidth;g.classList.add('blink')};$('wink').onclick=()=>post('/clin');
 $('progOn').onchange=e=>post('/prog',{actif:e.target.checked});
+document.querySelectorAll('#lang button').forEach(b=>{b.classList.toggle('on',(b.dataset.l=='fr')==FR);b.onclick=()=>{localStorage.setItem('lang',b.dataset.l);location.reload()}});
 $('plAdd').onclick=()=>{if(PL.length<4){PL.push({j:127,d:16*60,f:23*60});plDirty=true;renderPL()}};
 $('progSave').onclick=async()=>{plDirty=false;K.p=null;await post('/prog',{actif:$('progOn').checked||PL.length>0,tz:$('tz').value,plages:PL});toast('✓ '+T.saved)};
 $('tz').onchange=async()=>{await post('/prog',{tz:$('tz').value});toast('✓ '+T.saved)};

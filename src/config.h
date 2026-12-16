@@ -63,6 +63,7 @@
 #define SENS_G          1          // 1 / -1 : inverser si la pupille part vers l'arrière quand elle devrait aller devant
 #define SENS_D         -1
 #define LUMINOSITE      190        // 0..255
+#define LOGO_S          2          // durée du logo 3DPrint My Idea avant l'écran de test
 #define ECRAN_TEST_S    4          // durée de l'écran de test à la mise sous tension (0 = aucun)
 
 // ---- Yeux --------------------------------------------------------------------------------
@@ -94,7 +95,7 @@
 // ---- Réseau maison + Home Assistant (réglés dans l'appli ; src/secrets.h facultatif pour pré-remplir) ---
 #define NOM_RESEAU      "gloweyes"   // nom sur le réseau : http://gloweyes.local, OTA pio run -t upload --upload-port gloweyes.local
 #ifndef VERSION_RENNE                // le workflow de publication la donne depuis l'étiquette Git (v1.4 -> "1.4")
-#define VERSION_RENNE   "1.7"
+#define VERSION_RENNE   "1.8"
 #endif
 #define DEPOT_GITHUB    "spoof54/GlowEyes"   // mises à jour en ligne : releases de ce dépôt ("" = aucune)
 
