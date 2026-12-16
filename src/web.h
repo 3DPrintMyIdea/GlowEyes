@@ -10,7 +10,8 @@
 #include <DNSServer.h>
 #include <ESPmDNS.h>
 #include <Update.h>
-#include "page_web.h"
+#include "page_web.h"      // source lisible (sert aux vérifications à la compilation)
+#include "page_web_gz.h"   // ce qui est réellement envoyé : la même page en gzip
 static_assert(creditContenu(PAGE_WEB, ">" CREDIT_AUTEUR "</a>") && creditContenu(PAGE_WEB, "href=\"" CREDIT_MW "\""),
               "Required Notice (LICENSE): the app footer must keep the 3DPrint My Idea credit / garder la mention 3DPrint My Idea en bas de l'appli");
 #include "icone.h"
@@ -44,7 +45,7 @@ static void envoyerEtat() {
   }
   JsonArray e = d["effets"].to<JsonArray>(); for (int i = 0; i < NB_NEZ_EFFETS; i++) e.add(NEZ_EFFETS[i]);
   if (PIN_VBAT >= 0) d["batterie"] = vbat_mV();
-  d["memoire"] = ESP.getFreeHeap(); d["bloc"] = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);   // diagnostic : RAM libre
+  d["ips"] = roundf(imagesParSeconde * 10) / 10; d["memoire"] = ESP.getFreeHeap(); d["bloc"] = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);   // diagnostic : RAM libre
   d["pa_min"] = batterieExterne() ? 0 : PA_DUREE_MIN; d["pa"] = paOn;
   String out; serializeJson(d, out);
   srv.sendHeader("Cache-Control", "no-store");
@@ -83,7 +84,8 @@ static void scanner() {                                               // réseau
 
 static void demarrerServeur() {
   if (srvOn) return;
-  srv.on("/", HTTP_GET, [] { srv.sendHeader("Cache-Control", "no-store"); srv.send_P(200, "text/html", PAGE_WEB); });
+  srv.on("/", HTTP_GET, [] { srv.sendHeader("Cache-Control", "no-store"); srv.sendHeader("Content-Encoding", "gzip");
+                               srv.send_P(200, "text/html", (const char*)PAGE_WEB_GZ, sizeof PAGE_WEB_GZ); });
   srv.on("/etat", HTTP_GET, envoyerEtat);
   srv.on("/icone.png", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/png", (const char*)ICONE_PNG, sizeof ICONE_PNG); });
   srv.on("/icone.svg", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/svg+xml", ICONE_SVG); });

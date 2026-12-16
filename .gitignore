@@ -3,3 +3,4 @@ src/secrets.h
 sortie/
 notes.txt
 local*.ini
+src/page_web_gz.h

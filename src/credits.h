@@ -9,6 +9,7 @@
 #define CREDIT_SITE   "https://3dprintmyidea.fr"
 #define CREDIT_MW     "https://makerworld.com/en/@3DPrintMyIDea"
 #define CREDIT_LIGNE  "GlowEyes by " CREDIT_AUTEUR
+#define LOGO_EMPREINTE_ATTENDUE   0xd510ad41u      // logo.h (écran de démarrage)
 #define CREDIT_EMPREINTE_ATTENDUE 0x53ca15b3u
 
 constexpr uint32_t creditEmpreinte(const char* s) {
@@ -16,6 +17,7 @@ constexpr uint32_t creditEmpreinte(const char* s) {
   for (; *s; ++s) h = (h ^ uint8_t(*s)) * 16777619u;
   return h;
 }
+constexpr uint32_t logoEmpreinte(const uint8_t* d, unsigned n) { uint32_t h = 2166136261u; for (unsigned i = 0; i < n; ++i) h = (h ^ d[i]) * 16777619u; return h; }
 constexpr bool creditContenu(const char* texte, const char* motif) {
   for (; *texte; ++texte) {
     const char *a = texte, *b = motif;

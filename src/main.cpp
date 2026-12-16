@@ -8,6 +8,10 @@
 #include <esp_sleep.h>
 #include "config.h"
 #include "credits.h"   // mention de l'auteur (Required Notice de la licence)
+#include "logo.h"
+float imagesParSeconde = 0;   // cadence mesurée, donnée aussi dans /etat
+static_assert(logoEmpreinte(LOGO_RLE, sizeof(LOGO_RLE)) == LOGO_EMPREINTE_ATTENDUE,
+              "Required Notice (LICENSE): keep the 3DPrint My Idea logo as is / garder le logo 3DPrint My Idea tel quel");
 #include "textures_oeil.h"   // blanc d'œil, motif d'iris, reflets, teintes (outils/exporter_textures.py)
 
 #if CONFIG_IDF_TARGET_ESP32
@@ -63,6 +67,8 @@ static const char* const STYLES[] = {"réaliste", "manga", "chibi"};
 static const int NB_STYLES = 3;
 uint8_t langue = 0;                                    // langue de l'écran de test : 0 inconnue, 1 fr, 2 en (donnée par l'appli)
 struct { uint8_t caractere = CARACTERE; uint8_t vivacite = 100, amplitude = 100, clignement = 100; uint8_t style = STYLE_YEUX; } A;
+#pragma GCC push_options
+#pragma GCC optimize("O3")   // rendu des yeux : -O3 (le reste du firmware est en -O2 pour la place)
 void choisirCaractere(int i) {
   A.caractere = constrain(i, 0, NB_CARACTERES - 1);
   A.vivacite = CARACTERES[A.caractere].vivacite; A.amplitude = CARACTERES[A.caractere].amplitude; A.clignement = CARACTERES[A.caractere].clignement;
@@ -382,6 +388,7 @@ void dessinerRealiste(float t, int sens, LGFX_Device* ecran, float haut, float b
 }
 
 #include "kawaii.h"        // styles « manga » et « chibi »
+#pragma GCC pop_options
 
 void dessiner(uint32_t t) {
   if (A.style > 0) { dessinerKawaii(t / 1000.f); return; }
@@ -505,7 +512,23 @@ void dormir(bool reveilPIR, uint32_t secondes = 0) {                   // seul (
 }
 
 // ------------------------------------------------------------------ écran de test (orientation et câblage)
+static void dessinerLogo(int oy) {                       // logo 3DPrint My Idea centré, décodé depuis les plages de logo.h
+  const int x0 = (240 - LOGO_L) / 2, y0 = (240 - LOGO_H) / 2;
+  int x = 0, y = 0;
+  for (size_t i = 0; i < sizeof(LOGO_RLE); i++) {
+    const uint8_t b = LOGO_RLE[i], n = b < 128 ? b + 1 : ((b >> 5) & 3) + 1;
+    if (b >= 128) img.drawFastHLine(x0 + x, y0 + y - oy, n, LOGO_PAL[b & 31]);
+    if ((x += n) >= LOGO_L) { x = 0; y++; }
+  }
+}
+
 void ecranTest() {
+  for (int k = 0; k < 2; k++)                            // d'abord le logo, entier sur chaque œil
+    for (int oy = 0; oy < 240; oy += BANDE) {
+      img.fillScreen(TFT_BLACK); dessinerLogo(oy);
+      img.pushSprite(k == 0 ? (LGFX_Device*)&ecranG : (LGFX_Device*)&ecranD, 0, oy);
+    }
+  delay(LOGO_S * 1000);
   static const char* const LETTRES[3][2] = {{"G/L", "D/R"}, {"G", "D"}, {"L", "R"}};   // langue inconnue : les deux
   for (int k = 0; k < 2; k++) {
     for (int oy = 0; oy < 240; oy += BANDE) {
@@ -514,8 +537,6 @@ void ecranTest() {
       img.fillRect(106, 96 - oy, 28, 58, TFT_GREEN);
       img.setTextDatum(textdatum_t::middle_center); img.setTextColor(TFT_WHITE); img.setFont(&fonts::Font4);
       img.drawString(LETTRES[langue][k], 120, 186 - oy);
-      img.setFont(&fonts::Font2); img.setTextColor(0xFD20);                              // crédit : « 3DPrint » | « My Idea »
-      img.drawString(k == 0 ? "3DPrint" : "My Idea", 120, 216 - oy);
       img.pushSprite(k == 0 ? (LGFX_Device*)&ecranG : (LGFX_Device*)&ecranD, 0, oy);
     }
   }
@@ -604,7 +625,9 @@ void loop() {
     else if (d < 520) E.clin = 1 - lisse((d - 300) / 220.f); else { E.clin = 0; E.clinEnCours = false; }
   }
   dessiner(t);
-  static uint32_t nImages = 0, tCompte = 0;                            // cadence affichée sur le port série toutes les 10 s
-  if (++nImages, millis() - tCompte > 10000) { Serial.printf("%.1f images/s (calcul %lu ms, envoi %lu ms par image)\n", nImages * 1000.f / (millis() - tCompte),
+  static uint32_t nImages = 0, tCompte = 0;
+  extern float imagesParSeconde;                            // cadence affichée sur le port série toutes les 10 s
+  if (++nImages, millis() - tCompte > 10000) { imagesParSeconde = nImages * 1000.f / (millis() - tCompte);
+    Serial.printf("%.1f images/s (calcul %lu ms, envoi %lu ms par image)\n", nImages * 1000.f / (millis() - tCompte),
                   (unsigned long)(usCalc / 1000 / nImages), (unsigned long)(usEnvoi / 1000 / nImages)); usCalc = usEnvoi = 0; nImages = 0; tCompte = millis(); }
 }
