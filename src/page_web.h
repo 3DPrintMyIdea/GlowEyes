@@ -363,21 +363,22 @@ else eyeVars([y.color.r,y.color.g,y.color.b])}
 function eye(x){return`<circle cx="${x}" cy="62" r="11" fill="#fbf6ee"/><circle cx="${x+2}" cy="63" r="7.5" fill="url(#ir)"/>
 <circle cx="${x+2}" cy="63" r="3.6" fill="#0a0a12"/><circle cx="${x+4.5}" cy="59.5" r="2.2" fill="#fff"/>
 <ellipse class="lid" cx="${x}" cy="62" rx="12" ry="12" fill="var(--skin)"/>`}
-function logo(cr){const L=cr=='lapin',g=$('logo');
+function eyeR(x,y){return`<circle cx="${x}" cy="${y}" r="54" fill="url(#ir)" stroke="var(--e2)" stroke-width="5"/><circle cx="${x}" cy="${y}" r="25" fill="#0a0a12"/>
+<circle cx="${x-17}" cy="${y-20}" r="15" fill="#fff"/><circle cx="${x+19}" cy="${y+22}" r="7" fill="#fff" opacity=".9"/>
+<ellipse class="lid" cx="${x}" cy="${y}" rx="60" ry="60" fill="#fdeac3"/>`}
+function logo(cr){const L=cr=='lapin',g=$('logo');g.setAttribute('viewBox',L?'0 0 120 120':'0 0 890 931');
 g.innerHTML=`<defs><radialGradient id="ir"><stop offset="0" style="stop-color:var(--e0)"/><stop offset=".55" style="stop-color:var(--e1)"/><stop offset="1" style="stop-color:var(--e2)"/></radialGradient>
-<radialGradient id="glow"><stop offset="0" style="stop-color:var(--nose)" stop-opacity=".9"/><stop offset="1" style="stop-color:var(--nose)" stop-opacity="0"/></radialGradient></defs>`+
+<radialGradient id="glow"><stop offset="0" style="stop-color:var(--nose)" stop-opacity=".9"/><stop offset="1" style="stop-color:var(--nose)" stop-opacity="0"/></radialGradient>
+<radialGradient id="nzr" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient></defs>`+
 (L?`<g fill="#f1ebe4"><ellipse cx="44" cy="26" rx="10" ry="26" transform="rotate(-12 44 26)"/><ellipse cx="76" cy="26" rx="10" ry="26" transform="rotate(12 76 26)"/></g>
 <g fill="#f7b6cd"><ellipse cx="44" cy="28" rx="5" ry="18" transform="rotate(-12 44 28)"/><ellipse cx="76" cy="28" rx="5" ry="18" transform="rotate(12 76 28)"/></g>
 <ellipse cx="60" cy="72" rx="40" ry="36" fill="#f1ebe4"/><ellipse cx="60" cy="92" rx="20" ry="13" fill="#fff"/>
 <circle cx="60" cy="86" r="16" fill="url(#glow)" class="ng"/><path d="M54 84h12l-6 6z" fill="var(--nosef)"/>
-<g stroke="#c9bfb4" stroke-width="1.5" stroke-linecap="round"><path d="M40 90H24M40 95l-14 4M80 90h16M80 95l14 4"/></g>`
-:`<g fill="none" stroke="#e9c27a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-<path d="M42 40C30 30 26 18 30 4M33 24 18 18M30 12 20 4"/><path d="M78 40c12-10 16-22 12-36M87 24l15-6M90 12l10-8"/></g>
-<ellipse cx="26" cy="52" rx="13" ry="7" fill="#7d4e30" transform="rotate(-25 26 52)"/><ellipse cx="94" cy="52" rx="13" ry="7" fill="#7d4e30" transform="rotate(25 94 52)"/>
-<path d="M60 34c22 0 34 16 32 38-2 22-14 40-32 40S30 94 28 72C26 50 38 34 60 34z" fill="#9a6440"/>
-<ellipse cx="60" cy="96" rx="20" ry="15" fill="#c9966b"/>
-<circle cx="60" cy="96" r="22" fill="url(#glow)" class="ng"/><circle cx="60" cy="96" r="9" fill="var(--nosef)"/><circle cx="57" cy="93" r="2.5" fill="#fff" opacity=".6"/>`)
-+`<g class="eyes">${eye(43)+eye(77)}</g>`;g.onclick=()=>{g.classList.remove('blink');void g.offsetWidth;g.classList.add('blink');post('/cligner')}}
+<g stroke="#c9bfb4" stroke-width="1.5" stroke-linecap="round"><path d="M40 90H24M40 95l-14 4M80 90h16M80 95l14 4"/></g><g class="eyes">${eye(43)+eye(77)}</g>`
+:`<image href="/renne.webp" width="890" height="931"/>
+<circle cx="449" cy="653" r="160" fill="url(#glow)" class="ng"/><ellipse cx="449" cy="653" rx="88" ry="59" fill="var(--nosef)"/>
+<ellipse cx="449" cy="653" rx="88" ry="59" fill="url(#nzr)"/><ellipse cx="420" cy="626" rx="28" ry="13" fill="#fff" opacity=".75" transform="rotate(-12 420 626)"/>
+<g class="eyes">${eyeR(317,562)+eyeR(583,563)}</g>`);g.onclick=()=>{g.classList.remove('blink');void g.offsetWidth;g.classList.add('blink');post('/cligner')}}
 // aperçus des trois styles, dans la couleur des yeux
 function preview(k,i){const p='p'+i,cl=`<clipPath id="${p}c"><circle cx="30" cy="30" r="28"/></clipPath>`,
 st=o=>`<stop offset="${o[0]}" style="stop-color:${o[1]}"/>`;
