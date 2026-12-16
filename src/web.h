@@ -12,6 +12,7 @@
 #include <Update.h>
 #include "page_web.h"      // source lisible (sert aux vérifications à la compilation)
 #include "page_web_gz.h"   // ce qui est réellement envoyé : la même page en gzip
+#include "renne_appli.h"   // tête de renne de l'appli (WebP)
 static_assert(creditContenu(PAGE_WEB, ">" CREDIT_AUTEUR "</a>") && creditContenu(PAGE_WEB, "href=\"" CREDIT_MW "\""),
               "Required Notice (LICENSE): the app footer must keep the 3DPrint My Idea credit / garder la mention 3DPrint My Idea en bas de l'appli");
 #include "icone.h"
@@ -88,6 +89,7 @@ static void demarrerServeur() {
                                srv.send_P(200, "text/html", (const char*)PAGE_WEB_GZ, sizeof PAGE_WEB_GZ); });
   srv.on("/etat", HTTP_GET, envoyerEtat);
   srv.on("/icone.png", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/png", (const char*)ICONE_PNG, sizeof ICONE_PNG); });
+  srv.on("/renne.webp", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/webp", (const char*)RENNE_WEBP, sizeof RENNE_WEBP); });
   srv.on("/icone.svg", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/svg+xml", ICONE_SVG); });
   srv.on("/yeux", HTTP_POST, [] { commande(commandeYeux); });
   srv.on("/nez", HTTP_POST, [] { commande(commandeNez); });
