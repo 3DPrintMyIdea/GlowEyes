@@ -403,7 +403,7 @@ const bd=el('i','badge');bd.innerHTML=svg('pipette');s.appendChild(bd);l.appendC
 const i=document.createElement('input');i.type='color';i.value=hex(cur);i.onchange=()=>cb(rgb(i.value));l.appendChild(i);box.appendChild(l)}
 function fill(e){e.style.setProperty('--p',(e.value-e.min)*100/(e.max-e.min)+'%')}
 function draw(){
-if(!K.cr){K.cr=1;const c=S.creature||'renne';document.body.classList.add(c);CR=T.cr[c]||CRX;const cs=$('crea');(S.creatures||[c]).forEach((k,i)=>{const o=el('option','',T.crs[k]||k);o.value=i;o.selected=k==c;cs.appendChild(o)});
+if(!K.cr){K.cr=1;const c=S.creature||'renne';document.body.classList.add(c);CR=T.cr[c]||CRX;const cs=$('crea');(S.creatures||[c]).forEach((k,i)=>{const o=el('option','',T.crs[k]||k);o.value=i;o.selected=k==c;cs.appendChild(o)});if(cs.options.length<2)cs.parentNode.style.display='none';
 $('nomIn').value=S.nom;logo(c);$('name').textContent=S.nom;document.title=S.nom;
 $('netNote').textContent=tx(T.netNote);$('batHint').textContent=tx(T.batHint)}
 const y=S.yeux,n=S.nez,yc=[y.color.r,y.color.g,y.color.b],nc=[n.color.r,n.color.g,n.color.b],yOn=y.state=='ON',nOn=n.state=='ON';

@@ -86,6 +86,7 @@
 #define PA_ACTIF        1            // 0 = pas de point d'accès
 #define PA_NOM          "GlowEyes"   // nom au premier démarrage (WiFi du point d'accès, titre de l'appli) ; se change dans l'appli
 #define CREATURE        0            // créature au premier démarrage : 0 renne, 1 lapin ; se change dans l'appli
+#define CREATURES_APPLI 1            // créatures proposées dans l'appli (les premières de la liste) ; le choix est masqué s'il n'y en a qu'une
 #define PA_MDP          "gloweyes"   // 8 caractères minimum ; "" = WiFi ouvert (déconseillé : n'importe quel voisin pilote le renne)
 #define BATTERIE_EXTERNE 1          // 1 = alimenté par une batterie externe USB (power bank) : réglable aussi dans l'appli
                                      // jamais de veille profonde ni de point d'accès coupé, sinon la batterie se coupe (courant trop faible)
@@ -95,7 +96,7 @@
 // ---- Réseau maison + Home Assistant (réglés dans l'appli ; src/secrets.h facultatif pour pré-remplir) ---
 #define NOM_RESEAU      "gloweyes"   // nom sur le réseau : http://gloweyes.local, OTA pio run -t upload --upload-port gloweyes.local
 #ifndef VERSION_RENNE                // le workflow de publication la donne depuis l'étiquette Git (v1.4 -> "1.4")
-#define VERSION_RENNE   "1.8.1"
+#define VERSION_RENNE   "1.8.2"
 #endif
 #define DEPOT_GITHUB    "spoof54/GlowEyes"   // mises à jour en ligne : releases de ce dépôt ("" = aucune)
 

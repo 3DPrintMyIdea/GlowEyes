@@ -13,7 +13,7 @@ Animated eyes for 3D-printed creatures (starting with a reindeer, more to come):
 ## Features
 
 - **Three eye styles**: realistic (textured iris, cornea highlights, rounded eyelids), manga (big glossy iris) and chibi (dark sparkly eyes). Happy « ^ ^ » eyes and a heart on the wink in the manga and chibi styles.
-- **Creatures**: side eyes (reindeer, mirrored gaze towards the nose) or front eyes (both eyes look the same way). Name and creature are set in the app.
+- **Creatures**: side eyes (reindeer, mirrored gaze towards the nose). The name is set in the app.
 - **Lifelike gaze**: saccades and micro-saccades, breathing pupil, single and double blinks, three moods (calm, normal, lively).
 - **8 iris colours** (brown, hazel, green, blue, grey, violet, pink, gold), any custom colour, or a slowly cycling **rainbow**.
 - **Glowing nose**: colour, brightness, effects (steady, pulse, blink, flicker, rainbow).
