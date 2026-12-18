@@ -61,7 +61,7 @@
   </g>
 
   <rect x="40" y="590" width="700" height="280" rx="12" fill="#fff" stroke="#ccc"/>
-  <text x="60" y="624" font-size="19" font-weight="700" fill="#222">Chaque écran GC9A01 : 8 fils</text>
+  <text x="60" y="624" font-size="19" font-weight="700" fill="#222">Chaque écran GC9A01 : 8 fils (7 sans BLK)</text>
   <g font-size="15" fill="#222">
     <text x="60" y="658" font-weight="700">Écran</text><text x="160" y="658" font-weight="700">Œil gauche</text><text x="300" y="658" font-weight="700">Œil droit</text>
     <text x="60" y="686">VCC</text><text x="160" y="686">3V3</text><text x="300" y="686">3V3</text>

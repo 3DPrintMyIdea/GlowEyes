@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 990" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="990" fill="#fbfaf7"/>
+  <text x="40" y="46" font-size="28" font-weight="700" fill="#222">GlowEyes: ESP32-S3 Super Mini wiring + power bank</text>
+  <text x="40" y="74" font-size="16" fill="#555">Both screens are wired in parallel to the same pins, except CS (one pin per eye). Soldered wires, no Dupont.</text>
+
+  <rect x="430" y="100" width="340" height="70" rx="12" fill="#e8eef6" stroke="#4a6a92" stroke-width="2"/>
+  <text x="600" y="130" text-anchor="middle" font-size="18" font-weight="700" fill="#24405f">Power bank</text>
+  <text x="600" y="152" text-anchor="middle" font-size="13" fill="#24405f">USB output -> angled cable -> board USB-C</text>
+  <path d="M600 170 V 205" stroke="#4a6a92" stroke-width="8"/>
+
+  <rect x="555" y="205" width="90" height="28" rx="5" fill="#bbb" stroke="#666"/>
+  <text x="600" y="224" text-anchor="middle" font-size="12">USB-C</text>
+  <rect x="500" y="230" width="200" height="400" rx="12" fill="#26292e" stroke="#111" stroke-width="2"/>
+  <text x="600" y="420" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">ESP32-S3</text>
+  <text x="600" y="444" text-anchor="middle" font-size="15" fill="#cdd">Super Mini</text>
+  <text x="600" y="655" text-anchor="middle" font-size="13" fill="#555">Board seen from the top (chip visible), USB at the top. Numbers are the printed ones.</text>
+
+  <g font-size="15" font-weight="700" fill="#fff">
+    <text x="514" y="275">TX</text><text x="514" y="315">RX</text><text x="514" y="355">1</text><text x="514" y="395">2</text>
+    <text x="514" y="435">3</text><text x="514" y="475">4</text><text x="514" y="515">5</text><text x="514" y="555">6</text>
+    <text x="514" y="595">7</text>
+    <text x="686" y="275" text-anchor="end">5V</text><text x="686" y="315" text-anchor="end">GND</text><text x="686" y="355" text-anchor="end">3V3</text>
+    <text x="686" y="395" text-anchor="end">13</text><text x="686" y="435" text-anchor="end">12</text><text x="686" y="475" text-anchor="end">11</text>
+    <text x="686" y="515" text-anchor="end">10</text><text x="686" y="555" text-anchor="end">9</text><text x="686" y="595" text-anchor="end">8</text>
+  </g>
+
+  <g stroke-width="5" stroke-linecap="round">
+    <line x1="500" y1="270" x2="440" y2="270" stroke="#bbb" stroke-dasharray="4 4"/>
+    <line x1="500" y1="310" x2="440" y2="310" stroke="#bbb" stroke-dasharray="4 4"/>
+    <line x1="500" y1="350" x2="440" y2="350" stroke="#bbb" stroke-dasharray="4 4"/>
+    <line x1="500" y1="390" x2="330" y2="390" stroke="#2a8f3d"/>
+    <line x1="500" y1="430" x2="440" y2="430" stroke="#bbb" stroke-dasharray="4 4"/>
+    <line x1="500" y1="470" x2="330" y2="470" stroke="#7b3fa0"/>
+    <line x1="500" y1="510" x2="330" y2="510" stroke="#8c8c8c"/>
+    <line x1="500" y1="550" x2="330" y2="550" stroke="#e08a1e"/>
+    <line x1="500" y1="590" x2="440" y2="590" stroke="#bbb" stroke-dasharray="4 4"/>
+  </g>
+  <g font-size="15" fill="#222" text-anchor="end">
+    <text x="430" y="275" fill="#999">free</text>
+    <text x="430" y="315" fill="#999">free</text>
+    <text x="430" y="355" fill="#999">free</text>
+    <text x="320" y="395"><tspan font-weight="700">NOSE</tspan> DIN (via 330 Ω)</text>
+    <text x="430" y="435" fill="#999">free (leave unconnected)</text>
+    <text x="320" y="475"><tspan font-weight="700">SCREENS</tspan> DC (both)</text>
+    <text x="320" y="515"><tspan font-weight="700">SCREENS</tspan> RST (both)</text>
+    <text x="320" y="555"><tspan font-weight="700">SCREENS</tspan> BLK (optional, both)</text>
+    <text x="430" y="595" fill="#999">free (optional AM312)</text>
+  </g>
+  <g stroke-width="5" stroke-linecap="round">
+    <line x1="700" y1="270" x2="870" y2="270" stroke="#d42020"/>
+    <line x1="700" y1="310" x2="870" y2="310" stroke="#111"/>
+    <line x1="700" y1="350" x2="870" y2="350" stroke="#d42020" stroke-dasharray="10 5"/>
+    <line x1="700" y1="390" x2="760" y2="390" stroke="#bbb" stroke-dasharray="4 4"/>
+    <line x1="700" y1="430" x2="870" y2="430" stroke="#d9c400"/>
+    <line x1="700" y1="470" x2="870" y2="470" stroke="#2470c8"/>
+    <line x1="700" y1="510" x2="870" y2="510" stroke="#d43c8a"/>
+    <line x1="700" y1="550" x2="870" y2="550" stroke="#18a5a5"/>
+    <line x1="700" y1="590" x2="760" y2="590" stroke="#bbb" stroke-dasharray="4 4"/>
+  </g>
+  <g font-size="15" fill="#222">
+    <text x="880" y="275"><tspan font-weight="700">NOSE</tspan> 5V</text>
+    <text x="880" y="315"><tspan font-weight="700">SCREENS</tspan> GND (both) + <tspan font-weight="700">NOSE</tspan> GND</text>
+    <text x="880" y="355"><tspan font-weight="700">SCREENS</tspan> VCC (both), 3.3 V</text>
+    <text x="770" y="395" fill="#999">free</text>
+    <text x="880" y="435"><tspan font-weight="700">SCREENS</tspan> SCL (both)</text>
+    <text x="880" y="475"><tspan font-weight="700">SCREENS</tspan> SDA (both)</text>
+    <text x="880" y="515"><tspan font-weight="700">LEFT EYE</tspan> CS</text>
+    <text x="880" y="555"><tspan font-weight="700">RIGHT EYE</tspan> CS</text>
+    <text x="770" y="595" fill="#999">free</text>
+  </g>
+
+  <rect x="40" y="680" width="700" height="290" rx="12" fill="#fff" stroke="#ccc"/>
+  <text x="60" y="714" font-size="19" font-weight="700" fill="#222">Each GC9A01 screen: 8 wires (7 without BLK)</text>
+  <g font-size="15" fill="#222">
+    <text x="60" y="748" font-weight="700">Screen</text><text x="160" y="748" font-weight="700">Left eye</text><text x="300" y="748" font-weight="700">Right eye</text>
+    <text x="60" y="776">VCC</text><text x="160" y="776">3V3</text><text x="300" y="776">3V3</text>
+    <text x="60" y="800">GND</text><text x="160" y="800">GND</text><text x="300" y="800">GND</text>
+    <text x="60" y="824">SCL</text><text x="160" y="824">12</text><text x="300" y="824">12</text>
+    <text x="60" y="848">SDA</text><text x="160" y="848">11</text><text x="300" y="848">11</text>
+    <text x="60" y="872">RES</text><text x="160" y="872">5</text><text x="300" y="872">5</text>
+    <text x="60" y="896">DC</text><text x="160" y="896">4</text><text x="300" y="896">4</text>
+    <text x="60" y="920" font-weight="700" fill="#b0246c">CS</text><text x="160" y="920" font-weight="700" fill="#b0246c">10</text><text x="300" y="920" font-weight="700" fill="#16807f">9</text>
+    <text x="60" y="944">BLK (optional)</text><text x="160" y="944">6</text><text x="300" y="944">6</text>
+  </g>
+  <g font-size="14" fill="#444">
+    <text x="420" y="776">Left / right = the reindeer's sides,</text>
+    <text x="420" y="796">as seen by the reindeer itself.</text>
+    <text x="420" y="830">The 7 shared wires meet</text>
+    <text x="420" y="850">in the cavity (splice + heat shrink),</text>
+    <text x="420" y="870">then a single wire per pin</text>
+    <text x="420" y="890">goes to the board.</text>
+    <text x="420" y="924">VCC on 3V3, never on 5V.</text>
+  </g>
+
+  <rect x="770" y="680" width="390" height="290" rx="12" fill="#fff" stroke="#ccc"/>
+  <text x="790" y="714" font-size="19" font-weight="700" fill="#222">Nose: WS2812B LED Ø10</text>
+  <g font-size="15" fill="#222">
+    <text x="790" y="746">5V  -> board 5V</text>
+    <text x="790" y="770">GND -> GND</text>
+    <text x="790" y="794">DIN -> 330 Ω resistor -> 2</text>
+  </g>
+  <text x="790" y="818" font-size="13" fill="#555">(DIN = side of the incoming arrow)</text>
+  <text x="790" y="840" font-size="13" fill="#555">If the nose flickers: 1N4148 diode on its 5V.</text>
+  <line x1="790" y1="856" x2="1140" y2="856" stroke="#ddd"/>
+  <g font-size="14" fill="#444">
+    <text x="790" y="880">Firmware: <tspan font-weight="700">pio run -e supermini</tspan></text>
+    <text x="790" y="902">Power bank mode on by default.</text>
+    <text x="790" y="924">Flash with the power bank unplugged.</text>
+    <text x="790" y="946">If upload fails: hold BOOT while plugging in.</text>
+  </g>
+</svg>

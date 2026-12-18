@@ -17,7 +17,7 @@ This guide shows how to give a 3D-printed creature animated eyes: two round scre
 
 | Qty | Part | Notes |
 |---|---|---|
-| 2 | **GC9A01** 1.28" 240 x 240 round screen | The common module: Ø38 round board with a tab and 8 pins (VCC GND SCL SDA DC CS RST BLK). The 7-pin version without BLK works too, without brightness control. |
+| 2 | **GC9A01** 1.28" 240 x 240 round screen | **Ø38 round board** with a pin tab (see the drawing below). 7 pins (GND VCC SCL SDA RES DC CS) or 8 with BLK: BLK also lets you adjust the brightness. |
 | 1 | **ESP32** board | **ESP32-S3 Super Mini** (recommended, fastest) or **Seeed XIAO ESP32-C3** (slower but smooth, about 25 frames/s). XIAO ESP32-S3 and classic ESP32 DevKit work too. |
 | 1 | **USB power bank** + short USB cable | Or a USB wall charger. An **angled** plug makes it easier to fit. |
 | ≈ 4 m | Soft silicone wire, 26 to 28 AWG | Soldered wires: Dupont connectors are too bulky to go through a head. |
@@ -39,6 +39,12 @@ The parts used for the reindeer in the photos (Amazon France, no affiliate links
 | Power bank | Action Re-Load 5,000 mAh (100 x 65 x 16 mm) | For the reindeer's head: a slim model, **100 x 65 x 16 mm max**. Any 5 V USB output. |
 
 Silicone wire, heat-shrink and the 330 Ω resistor: any brand will do.
+
+### The right screen
+
+What matters is the **board shape**: the eye cup is a Ø39.2 mm round pocket. Only the Ø38 round board with its pin tab fits. Square boards with 4 holes, boards with mounting ears and bare screens on a ribbon do not fit, even with the same GC9A01 chip.
+
+<img src="ecran_gc9a01_en.svg" width="100%" alt="The right screen: Ø38 round board with a pin tab. Does not fit: square board with 4 holes, board with ears, bare screen on a ribbon">
 
 ## 2. Wiring
 
@@ -62,7 +68,15 @@ Both screens are wired **in parallel** to the same pins, except **CS**: one pin 
 | GND | GND | GND | GND | GND |
 | DIN, through the 330 Ω resistor | D0 | 2 | D6 | 13 |
 
-Full diagrams (in French): [XIAO ESP32-C3](cablage_xiao_c3.svg) and [ESP32-S3 Super Mini](cablage_s3_supermini.svg).
+**ESP32-S3 Super Mini**
+
+<img src="cablage_s3_supermini_en.svg" width="100%" alt="ESP32-S3 Super Mini wiring diagram">
+
+**XIAO ESP32-C3**
+
+<img src="cablage_xiao_c3_en.svg" width="100%" alt="XIAO ESP32-C3 wiring diagram">
+
+For the XIAO ESP32-S3 and the ESP32 DevKit, follow the tables above.
 
 Keep in mind:
 - **Screen VCC goes to 3V3, never to 5V.**
