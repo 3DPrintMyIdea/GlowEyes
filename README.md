@@ -21,7 +21,6 @@ Animated eyes for 3D-printed creatures (starting with a reindeer, more to come):
 - **Schedule**: up to 4 time slots with week days and time zone. Time comes from the internet (home WiFi) or from the phone. Between slots, the creature deep-sleeps when nothing can reach it.
 - **Home Assistant**: home WiFi and MQTT are set in the app; MQTT discovery creates lights, buttons, selects, numbers, a schedule switch and a firmware update entity.
 - **Online updates** from this repository's GitHub releases (app or Home Assistant), or upload a `.bin` from the browser.
-- Optional AM312 motion sensor (sleep and wake-up) and battery measurement (low-battery shutdown).
 
 ## Boards
 
@@ -32,7 +31,7 @@ Animated eyes for 3D-printed creatures (starting with a reindeer, more to come):
 | `xiao_s3` | Seeed XIAO ESP32-S3 | as fast as the Super Mini |
 | `esp32` | classic ESP32 DevKit (WROOM) | frame drawn in bands (less RAM), larger board |
 
-Designed to run from a **USB power bank** (power bank mode on by default, so it never switches itself off). A LiPo or 18650 on the board's charger also works with power bank mode turned off in the app.
+Designed to run from a **USB power bank** (power bank mode on by default, so it never switches itself off).
 
 Pins, screen rotation, mirroring and hotspot name/password are in [`src/config.h`](src/config.h). Change `PA_MDP` (hotspot password) before you build.
 

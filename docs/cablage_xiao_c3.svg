@@ -35,7 +35,7 @@
   <g font-size="15" fill="#222" text-anchor="end">
     <text x="320" y="275"><tspan font-weight="700">NEZ</tspan> DIN (par 330 Ω)</text>
     <text x="430" y="315" fill="#999">libre</text>
-    <text x="430" y="355" fill="#999">libre (option AM312)</text>
+    <text x="430" y="355" fill="#999">libre</text>
     <text x="320" y="395"><tspan font-weight="700">ÉCRANS</tspan> DC (les deux)</text>
     <text x="320" y="435"><tspan font-weight="700">ÉCRANS</tspan> RST (les deux)</text>
     <text x="320" y="475"><tspan font-weight="700">ÉCRANS</tspan> BLK (option, les deux)</text>

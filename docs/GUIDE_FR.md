@@ -24,7 +24,6 @@ Ce guide explique comment donner des yeux animés à une créature imprimée en 
 | | Gaine thermorétractable | Pour isoler chaque soudure. |
 | option | LED **WS2812B** sur petite carte (≈ 10 mm) + résistance de **330 Ω** | Le nez lumineux. Ajouter une diode 1N4148 si le nez scintille (voir plus bas). |
 | option | Connecteur Dupont 2 x 6 | Entre la carte et les fils des yeux, pour pouvoir tout démonter. |
-| option | Détecteur de présence AM312 | Le renne s'endort et se réveille au passage. |
 
 ### Où acheter
 

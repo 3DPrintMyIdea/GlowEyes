@@ -24,7 +24,6 @@ This guide shows how to give a 3D-printed creature animated eyes: two round scre
 | | Heat-shrink tubing | To insulate every joint. |
 | option | **WS2812B** LED on a small board (≈ 10 mm) + **330 Ω** resistor | The glowing nose. Add a 1N4148 diode if the nose flickers (see below). |
 | option | 2 x 6 Dupont connector | Between the board and the eye wires, so everything can be taken apart. |
-| option | AM312 motion sensor | The creature falls asleep and wakes up when someone walks by. |
 
 ### Where to buy
 
