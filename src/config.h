@@ -98,7 +98,7 @@
 #ifndef VERSION_RENNE                // le workflow de publication la donne depuis l'étiquette Git (v1.4 -> "1.4")
 #define VERSION_RENNE   "1.8.2"
 #endif
-#define DEPOT_GITHUB    "spoof54/GlowEyes"   // mises à jour en ligne : releases de ce dépôt ("" = aucune)
+#define DEPOT_GITHUB    "3DPrintMyIdea/GlowEyes"   // mises à jour en ligne : releases de ce dépôt ("" = aucune)
 
 // ---- Programmation horaire ----------------------------------------------------------------
 #define NB_PLAGES       4
