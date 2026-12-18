@@ -35,7 +35,7 @@
   <g font-size="15" fill="#222" text-anchor="end">
     <text x="320" y="275"><tspan font-weight="700">NOSE</tspan> DIN (via 330 Ω)</text>
     <text x="430" y="315" fill="#999">free</text>
-    <text x="430" y="355" fill="#999">free (optional AM312)</text>
+    <text x="430" y="355" fill="#999">free</text>
     <text x="320" y="395"><tspan font-weight="700">SCREENS</tspan> DC (both)</text>
     <text x="320" y="435"><tspan font-weight="700">SCREENS</tspan> RST (both)</text>
     <text x="320" y="475"><tspan font-weight="700">SCREENS</tspan> BLK (optional, both)</text>

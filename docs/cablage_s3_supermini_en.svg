@@ -44,7 +44,7 @@
     <text x="320" y="475"><tspan font-weight="700">SCREENS</tspan> DC (both)</text>
     <text x="320" y="515"><tspan font-weight="700">SCREENS</tspan> RST (both)</text>
     <text x="320" y="555"><tspan font-weight="700">SCREENS</tspan> BLK (optional, both)</text>
-    <text x="430" y="595" fill="#999">free (optional AM312)</text>
+    <text x="430" y="595" fill="#999">free</text>
   </g>
   <g stroke-width="5" stroke-linecap="round">
     <line x1="700" y1="270" x2="870" y2="270" stroke="#d42020"/>
