@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" font-family="Segoe UI, Arial, sans-serif">
+<defs><radialGradient id="iris"><stop offset="0" stop-color="#b8f07a"/><stop offset="0.6" stop-color="#3fae3f"/><stop offset="1" stop-color="#1d5a22"/></radialGradient><radialGradient id="blanc"><stop offset="0.7" stop-color="#f4f4f4"/><stop offset="1" stop-color="#c9c9c9"/></radialGradient></defs>
+<rect width="1200" height="700" fill="#fbfaf7"/>
+<text x="40" y="48" font-size="30" font-weight="700" fill="#222">Which screen to buy?</text>
+<text x="40" y="78" font-size="16" fill="#555">GC9A01 round screen, 1.28 inch, 240 x 240. The board shape is what matters: the eye cup is a Ø39.2 mm round pocket.</text>
+<rect x="30" y="100" width="570" height="580" rx="16" fill="#eef7f0" stroke="#2e8b57" stroke-width="3"/>
+<text x="60" y="138" font-size="22" font-weight="700" fill="#2e8b57">✔ THE RIGHT ONE</text>
+<path d="M222.0 367.9 L222.0 464.2 Q222.0 472.2 230.0 472.2 L370.0 472.2 Q378.0 472.2 378.0 464.2 L378.0 367.9 Z" fill="#1f5fae" stroke="#14457f" stroke-width="2"/>
+<circle cx="300" cy="300" r="123.5" fill="#1f5fae" stroke="#14457f" stroke-width="2"/>
+<path d="M223.0 367.9 L377.0 367.9" stroke="#1f5fae" stroke-width="4"/>
+<circle cx="300" cy="300" r="113.75" fill="#0b0d12"/><circle cx="300" cy="300" r="105.8" fill="url(#blanc)"/><circle cx="313.6" cy="304.6" r="59.1" fill="url(#iris)"/><circle cx="313.6" cy="304.6" r="27.3" fill="#0a0a0a"/><circle cx="294.3" cy="284.1" r="10.2" fill="#fff" opacity="0.9"/>
+<circle cx="250.5" cy="457.9" r="5.5" fill="#d9b44a" stroke="#8a6d1d" stroke-width="1.5"/><circle cx="250.5" cy="457.9" r="2.2" fill="#1a1a1a"/>
+<text x="255.0" y="482.2" font-size="13" font-weight="600" fill="#222" text-anchor="end" transform="rotate(-90 255.0 482.2)">GND</text>
+<circle cx="267.0" cy="457.9" r="5.5" fill="#d9b44a" stroke="#8a6d1d" stroke-width="1.5"/><circle cx="267.0" cy="457.9" r="2.2" fill="#1a1a1a"/>
+<text x="271.5" y="482.2" font-size="13" font-weight="600" fill="#222" text-anchor="end" transform="rotate(-90 271.5 482.2)">VCC</text>
+<circle cx="283.5" cy="457.9" r="5.5" fill="#d9b44a" stroke="#8a6d1d" stroke-width="1.5"/><circle cx="283.5" cy="457.9" r="2.2" fill="#1a1a1a"/>
+<text x="288.0" y="482.2" font-size="13" font-weight="600" fill="#222" text-anchor="end" transform="rotate(-90 288.0 482.2)">SCL</text>
+<circle cx="300.0" cy="457.9" r="5.5" fill="#d9b44a" stroke="#8a6d1d" stroke-width="1.5"/><circle cx="300.0" cy="457.9" r="2.2" fill="#1a1a1a"/>
+<text x="304.5" y="482.2" font-size="13" font-weight="600" fill="#222" text-anchor="end" transform="rotate(-90 304.5 482.2)">SDA</text>
+<circle cx="316.5" cy="457.9" r="5.5" fill="#d9b44a" stroke="#8a6d1d" stroke-width="1.5"/><circle cx="316.5" cy="457.9" r="2.2" fill="#1a1a1a"/>
+<text x="321.0" y="482.2" font-size="13" font-weight="600" fill="#222" text-anchor="end" transform="rotate(-90 321.0 482.2)">RES</text>
+<circle cx="333.0" cy="457.9" r="5.5" fill="#d9b44a" stroke="#8a6d1d" stroke-width="1.5"/><circle cx="333.0" cy="457.9" r="2.2" fill="#1a1a1a"/>
+<text x="337.5" y="482.2" font-size="13" font-weight="600" fill="#222" text-anchor="end" transform="rotate(-90 337.5 482.2)">DC</text>
+<circle cx="349.5" cy="457.9" r="5.5" fill="#d9b44a" stroke="#8a6d1d" stroke-width="1.5"/><circle cx="349.5" cy="457.9" r="2.2" fill="#1a1a1a"/>
+<text x="354.0" y="482.2" font-size="13" font-weight="600" fill="#222" text-anchor="end" transform="rotate(-90 354.0 482.2)">CS</text>
+<path d="M176.5 158.5 H423.5 M176.5 151.5 V165.5 M423.5 151.5 V165.5" stroke="#444" stroke-width="1.6"/>
+<text x="300" y="150.5" text-anchor="middle" font-size="16" font-weight="700" fill="#222">Ø 38 mm</text>
+<path d="M463.5 176.5 V472.25 M456.5 176.5 H470.5 M456.5 472.25 H470.5" stroke="#444" stroke-width="1.6"/>
+<path d="M330.9 176.5 H470.5 M382.0 472.25 H470.5" stroke="#999" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="477.5" y="324.4" font-size="16" font-weight="700" fill="#222" transform="rotate(90 477.5 324.4)" text-anchor="middle">45.5 mm</text>
+<text x="60" y="590" font-size="18" font-weight="700" fill="#222">Ø38 mm round board with a pin tab</text>
+<text x="60" y="616" font-size="16" fill="#222">7 pins: GND VCC SCL SDA RES DC CS</text>
+<text x="60" y="638" font-size="16" fill="#222">or 8 pins with BLK: brightness adjustable in the app</text>
+<text x="60" y="660" font-size="14" fill="#666">(pin order may vary: follow the printed labels)</text>
+<rect x="630" y="100" width="540" height="580" rx="16" fill="#fbeeee" stroke="#c0392b" stroke-width="3"/>
+<text x="660" y="138" font-size="22" font-weight="700" fill="#c0392b">✘ DOES NOT FIT THE EYE CUP</text>
+<rect x="655.2" y="226.8" width="129.6" height="158.4" rx="10" fill="#1f5fae" stroke="#14457f" stroke-width="2"/>
+<circle cx="663.2" cy="234.8" r="5" fill="#fbeeee" stroke="#cfd6de" stroke-width="2"/>
+<circle cx="776.8" cy="234.8" r="5" fill="#fbeeee" stroke="#cfd6de" stroke-width="2"/>
+<circle cx="663.2" cy="377.2" r="5" fill="#fbeeee" stroke="#cfd6de" stroke-width="2"/>
+<circle cx="776.8" cy="377.2" r="5" fill="#fbeeee" stroke="#cfd6de" stroke-width="2"/>
+<circle cx="720" cy="295.20000000000005" r="63.0" fill="#0b0d12"/><circle cx="720" cy="295.20000000000005" r="58.6" fill="url(#blanc)"/><circle cx="727.6" cy="297.7" r="32.8" fill="url(#iris)"/><circle cx="727.6" cy="297.7" r="15.1" fill="#0a0a0a"/><circle cx="716.9" cy="286.4" r="5.7" fill="#fff" opacity="0.9"/>
+<circle cx="688.0" cy="379.2" r="3" fill="#d9b44a"/>
+<circle cx="697.1" cy="379.2" r="3" fill="#d9b44a"/>
+<circle cx="706.3" cy="379.2" r="3" fill="#d9b44a"/>
+<circle cx="715.4" cy="379.2" r="3" fill="#d9b44a"/>
+<circle cx="724.6" cy="379.2" r="3" fill="#d9b44a"/>
+<circle cx="733.7" cy="379.2" r="3" fill="#d9b44a"/>
+<circle cx="742.9" cy="379.2" r="3" fill="#d9b44a"/>
+<circle cx="752.0" cy="379.2" r="3" fill="#d9b44a"/>
+<path d="M649.2 220.8 L790.8000000000001 391.20000000000005 M790.8000000000001 220.8 L649.2 391.20000000000005" stroke="#c0392b" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+<text x="720" y="450" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Square board</text><text x="720" y="472" text-anchor="middle" font-size="15" fill="#333">with 4 holes</text><text x="720" y="492" text-anchor="middle" font-size="14" fill="#666">(≈ 36 x 44 mm)</text>
+<rect x="810.5" y="289" width="179.0" height="22" rx="11" fill="#1f5fae" stroke="#14457f" stroke-width="2"/>
+<circle cx="821.5" cy="300" r="5" fill="#fbeeee" stroke="#cfd6de" stroke-width="2"/><circle cx="978.5" cy="300" r="5" fill="#fbeeee" stroke="#cfd6de" stroke-width="2"/>
+<circle cx="900" cy="300" r="67.5" fill="#1f5fae" stroke="#14457f" stroke-width="2"/>
+<circle cx="900" cy="300" r="63.0" fill="#0b0d12"/><circle cx="900" cy="300" r="58.6" fill="url(#blanc)"/><circle cx="907.6" cy="302.5" r="32.8" fill="url(#iris)"/><circle cx="907.6" cy="302.5" r="15.1" fill="#0a0a0a"/><circle cx="896.9" cy="291.2" r="5.7" fill="#fff" opacity="0.9"/>
+<rect x="878" y="363.5" width="44" height="18" rx="2" fill="#f2f2ee" stroke="#999" stroke-width="1.5"/>
+<path d="M806.5 222.5 L993.5 393.5 M993.5 222.5 L806.5 393.5" stroke="#c0392b" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+<text x="900" y="450" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Board with ears</text><text x="900" y="472" text-anchor="middle" font-size="15" fill="#333">and PH2.0 plug</text><text x="900" y="492" text-anchor="middle" font-size="14" fill="#666">(Waveshare type)</text>
+<path d="M1066 358.1 L1066 414.1 L1094 414.1 L1094 358.1 Z" fill="#e3a23a" stroke="#a86f17" stroke-width="1.5"/>
+<path d="M1070 400.1 V414.1" stroke="#c7c7c7" stroke-width="2"/>
+<path d="M1074 400.1 V414.1" stroke="#c7c7c7" stroke-width="2"/>
+<path d="M1078 400.1 V414.1" stroke="#c7c7c7" stroke-width="2"/>
+<path d="M1082 400.1 V414.1" stroke="#c7c7c7" stroke-width="2"/>
+<path d="M1086 400.1 V414.1" stroke="#c7c7c7" stroke-width="2"/>
+<path d="M1090 400.1 V414.1" stroke="#c7c7c7" stroke-width="2"/>
+<circle cx="1080" cy="300" r="64.1" fill="#d7dbe0" stroke="#8a9099" stroke-width="2"/>
+<circle cx="1080" cy="300" r="61.92" fill="#0b0d12"/><circle cx="1080" cy="300" r="57.6" fill="url(#blanc)"/><circle cx="1087.4" cy="302.5" r="32.2" fill="url(#iris)"/><circle cx="1087.4" cy="302.5" r="14.9" fill="#0a0a0a"/><circle cx="1076.9" cy="291.3" r="5.6" fill="#fff" opacity="0.9"/>
+<path d="M1007.92 227.92000000000002 L1152.08 422.08000000000004 M1152.08 227.92000000000002 L1007.92 422.08000000000004" stroke="#c0392b" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+<text x="1080" y="450" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Bare screen</text><text x="1080" y="472" text-anchor="middle" font-size="15" fill="#333">with ribbon, no board</text><text x="1080" y="492" text-anchor="middle" font-size="14" fill="#666">("bare" / FPC)</text>
+</svg>

@@ -17,7 +17,7 @@ Ce guide explique comment donner des yeux animés à une créature imprimée en 
 
 | Qté | Pièce | Remarques |
 |---|---|---|
-| 2 | Écran rond **GC9A01** 1,28" 240 x 240 | Le module courant : carte ronde Ø38 avec une languette et 8 broches (VCC GND SCL SDA DC CS RST BLK). La version à 7 broches sans BLK marche aussi, mais sans réglage de luminosité. |
+| 2 | Écran rond **GC9A01** 1,28" 240 x 240 | **Carte ronde Ø38** avec une languette de broches (voir le schéma ci-dessous). 7 broches (GND VCC SCL SDA RES DC CS) ou 8 avec BLK : la BLK permet en plus de régler la luminosité. |
 | 1 | Carte **ESP32** | **ESP32-S3 Super Mini** (conseillée, la plus rapide) ou **Seeed XIAO ESP32-C3** (plus lente mais fluide, environ 25 images/s). XIAO ESP32-S3 et ESP32 classique (DevKit) marchent aussi. |
 | 1 | **Batterie externe USB** (power bank) + câble USB court | Ou un chargeur USB sur secteur. Un câble à fiche **coudée** facilite le rangement. |
 | ≈ 4 m | Fil souple silicone 26 à 28 AWG | Fils soudés : les connecteurs Dupont sont trop gros pour passer dans une tête. |
@@ -39,6 +39,12 @@ Les pièces utilisées pour le renne des photos (Amazon France, liens sans affil
 | Batterie externe | Action Re-Load 5 000 mAh (100 x 65 x 16 mm) | Pour la tête du renne : un modèle fin, **100 x 65 x 16 mm au maximum**. Sortie USB 5 V. |
 
 Fil silicone, gaine thermo et résistance de 330 Ω : n'importe quel modèle fait l'affaire.
+
+### Le bon écran
+
+C'est la **forme de la carte** qui compte : la coupelle de l'œil est un logement rond de Ø39,2 mm. Seule la carte ronde Ø38 avec sa languette de broches y entre. Les cartes carrées à 4 trous, les cartes à oreilles et les écrans nus à nappe ne rentrent pas, même s'ils portent la même puce GC9A01.
+
+<img src="ecran_gc9a01.svg" width="100%" alt="Le bon écran : carte ronde Ø38 avec languette de broches. Ne rentrent pas : carte carrée à 4 trous, carte à oreilles, écran nu à nappe">
 
 ## 2. Le câblage
 
@@ -62,7 +68,15 @@ Les deux écrans sont branchés **en parallèle** sur les mêmes broches, sauf *
 | GND | GND | GND | GND | GND |
 | DIN, par la résistance de 330 Ω | D0 | 2 | D6 | 13 |
 
-Schémas complets : [XIAO ESP32-C3](cablage_xiao_c3.svg) et [ESP32-S3 Super Mini](cablage_s3_supermini.svg).
+**ESP32-S3 Super Mini**
+
+<img src="cablage_s3_supermini.svg" width="100%" alt="Schéma de câblage ESP32-S3 Super Mini">
+
+**XIAO ESP32-C3**
+
+<img src="cablage_xiao_c3.svg" width="100%" alt="Schéma de câblage XIAO ESP32-C3">
+
+Pour la XIAO ESP32-S3 et l'ESP32 DevKit, suivez les tableaux ci-dessus.
 
 À retenir :
 - **VCC des écrans sur 3V3, jamais sur 5V.**
