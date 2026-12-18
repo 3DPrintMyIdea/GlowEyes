@@ -143,6 +143,10 @@ Le renne de la photo est le très beau modèle d'**O.HA 3D** sur MakerWorld. Pou
 
 Tout ce qui est électronique est gratuit pour un usage personnel : le programme, l'appli et ce guide. Questions et idées sont les bienvenues dans les [Issues](../../../issues) du dépôt.
 
+**Le guide vous a servi ?** Vous pouvez offrir un café à l'atelier : il finance les écrans de test et les prochaines créatures.
+
+[![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/3dprintmyidea)
+
 ---
 
 *GlowEyes, son appli et ce guide sont créés par [3DPrint My Idea](https://3dprintmyidea.fr). Vous en avez fabriqué un ? Partagez une photo en identifiant 3DPrint My Idea et laissez un like sur [MakerWorld](https://makerworld.com/fr/@3DPrintMyIDea).*

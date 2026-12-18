@@ -143,6 +143,10 @@ The reindeer in the photos is the beautiful model by **O.HA 3D** on MakerWorld. 
 
 Everything electronic is free for personal use: the firmware, the app and this guide. Questions and ideas are welcome in the repository's [Issues](../../../issues).
 
+**Did this guide help you?** You can buy the workshop a coffee: it funds test screens and the next creatures.
+
+[![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/3dprintmyidea)
+
 ---
 
 *GlowEyes, its app and this guide are made by [3DPrint My Idea](https://3dprintmyidea.fr). Built one? Share a photo and tag 3DPrint My Idea, and leave a like on [MakerWorld](https://makerworld.com/en/@3DPrintMyIDea).*

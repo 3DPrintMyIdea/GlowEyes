@@ -6,6 +6,10 @@ Animated eyes for 3D-printed creatures (starting with a reindeer, more to come):
 
 **Made by [3DPrint My Idea](https://3dprintmyidea.fr)**, a 3D printing workshop in the Vosges (France). If you like it, follow and like [3DPrint My Idea on MakerWorld](https://makerworld.com/en/@3DPrintMyIDea): it is what keeps new creatures coming.
 
+GlowEyes helped you? You can buy the workshop a coffee: it funds test screens and the next creatures.
+
+[![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/3dprintmyidea)
+
 **👉 Build guide: [English](docs/GUIDE.md) · [Français](docs/GUIDE_FR.md)** (parts, wiring, flashing from the browser, the app, fitting the eyes)
 
 *Français plus bas.*
@@ -62,7 +66,9 @@ Yeux animés pour créatures imprimées en 3D (un renne pour commencer, d'autres
 
 **👉 [Guide de montage en français](docs/GUIDE_FR.md)** : matériel, câblage, installation du programme depuis le navigateur, appli, intégration des yeux.
 
-L'appli règle la créature et son nom, les yeux (8 teintes, couleur libre ou arc-en-ciel, style réaliste, manga ou chibi, caractère du regard), le nez, la programmation horaire, le WiFi maison et Home Assistant (MQTT, découverte automatique), et installe les mises à jour publiées ici. Cartes : ESP32-S3 Super Mini (conseillée), XIAO ESP32-C3, XIAO ESP32-S3, ESP32 classique. Réglages de câblage dans `src/config.h`.
+GlowEyes vous a servi ? Vous pouvez [offrir un café à l'atelier sur Ko-fi](https://ko-fi.com/3dprintmyidea) : il finance les écrans de test et les prochaines créatures.
+
+L'appli règle le nom de la créature, les yeux (8 teintes, couleur libre ou arc-en-ciel, style réaliste, manga ou chibi, caractère du regard), le nez, la programmation horaire, le WiFi maison et Home Assistant (MQTT, découverte automatique), et installe les mises à jour publiées ici. Cartes : ESP32-S3 Super Mini (conseillée), XIAO ESP32-C3, XIAO ESP32-S3, ESP32 classique. Réglages de câblage dans `src/config.h`.
 
 ## License
 
