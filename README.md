@@ -52,7 +52,12 @@ On first power-up each screen shows a green arrow and the letter L (left) or R (
 
 ## Releases
 
-Each release holds `gloweyes.json` (version and notes, checked once a day by each creature) and one `gloweyes-<board>.bin` per board for online updates.
+Each release holds, per board:
+
+- `gloweyes-<board>-complete.bin`: **first flash of a new board**, at address `0x0` (bootloader, partitions and program).
+- `gloweyes-<board>.bin`: program only, for online updates from the app. Not for a new board.
+
+Plus `gloweyes.json` (version and notes, checked once a day by each creature).
 
 ## Credits
 

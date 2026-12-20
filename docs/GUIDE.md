@@ -88,8 +88,9 @@ Keep in mind:
 
 **Easiest, nothing to install** (Chrome or Edge browser):
 1. From the [latest release](../../../releases/latest), download the **`gloweyes-<board>-complete.bin`** file for your board: `xiao_c3`, `supermini`, `xiao_s3` or `esp32`.
+   **Take the one ending in `-complete`.** The `gloweyes-<board>.bin` file next to it is only the program, for updates from the app: flashed at `0x0` on a new board, the board won't start.
 2. Open Espressif's official tool: <https://espressif.github.io/esptool-js/>
-3. Plug the board in over USB (power bank unplugged), click **Connect** and pick its port. If nothing shows up, unplug, hold the board's **BOOT** button and plug it back in.
+3. Plug the board in over USB (power bank unplugged) with a cable that carries data (many only charge), click **Connect** and pick its port. If nothing shows up, unplug, hold the board's **BOOT** button and plug it back in.
 4. Address **`0x0`**, choose the file, then **Program**. Unplug and plug back in when it's done.
 
 **For tinkerers**: PlatformIO project, `pio run -e xiao_c3 -t upload` (or `supermini`, `xiao_s3`, `esp32`). Pins and the WiFi password are in [`src/config.h`](../src/config.h).

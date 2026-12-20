@@ -88,8 +88,9 @@ Pour la XIAO ESP32-S3 et l'ESP32 DevKit, suivez les tableaux ci-dessus.
 
 **Le plus simple, sans rien installer** (navigateur Chrome ou Edge) :
 1. Téléchargez dans la [dernière version](../../../releases/latest) le fichier **`gloweyes-<carte>-complete.bin`** de votre carte : `xiao_c3`, `supermini`, `xiao_s3` ou `esp32`.
+   **Prenez bien celui qui finit par `-complete`.** Le fichier `gloweyes-<carte>.bin` à côté ne contient que le programme, pour les mises à jour depuis l'appli : écrit à `0x0` sur une carte neuve, la carte ne démarre pas.
 2. Ouvrez l'outil officiel d'Espressif : <https://espressif.github.io/esptool-js/>
-3. Branchez la carte en USB (batterie débranchée), cliquez **Connect** et choisissez son port. Si rien n'apparaît, débranchez, maintenez le bouton **BOOT** de la carte et rebranchez.
+3. Branchez la carte en USB (batterie débranchée) avec un câble qui transmet les données (beaucoup ne font que la charge), cliquez **Connect** et choisissez son port. Si rien n'apparaît, débranchez, maintenez le bouton **BOOT** de la carte et rebranchez.
 4. Adresse **`0x0`**, choisissez le fichier, puis **Program**. Débranchez et rebranchez à la fin.
 
 **Pour les bidouilleurs** : projet PlatformIO, `pio run -e xiao_c3 -t upload` (ou `supermini`, `xiao_s3`, `esp32`). Les broches et le mot de passe du WiFi se changent dans [`src/config.h`](../src/config.h).
