@@ -142,6 +142,8 @@ Le mode **batterie externe** est actif par défaut (onglet Réglages). La créat
 
 Le renne de la photo est le très beau modèle d'**O.HA 3D** sur MakerWorld. Pour y loger l'électronique, sa tête, ses coupelles d'yeux, sa touffe, son museau et son nez ont été modifiés : une cavité sous la touffe de poils pour la carte et la batterie, des canaux vers les yeux et le nez, des logements d'écran, plus un boîtier de carte et des entretoises d'écran. **Avec l'accord de son auteur, ces pièces sont partagées en profil d'impression sur le modèle d'origine : [Animated Screen Eyes + Glowing Nose (GlowEyes)](https://makerworld.com/fr/models/3373859-rentier-75cm-noams#profileId-4420344).** Le renne reste sous la licence de son auteur : pensez à booster le modèle d'origine !
 
+**Les deux entretoises d'écran n'ont pas la même hauteur, c'est normal** : la tête n'est pas symétrique. La plus haute (21 mm, `screen_spacer_R`) va dans l'**œil droit**, la plus basse (16 mm, `screen_spacer_L`) dans l'**œil gauche**. Inversées, elles entrent quand même, mais la coupelle ne se referme pas à plat d'un côté et l'écran flotte de l'autre. Elles se posent dans les deux sens : tournez-les pour que la fente laisse passer les fils.
+
 Tout ce qui est électronique est gratuit pour un usage personnel : le programme, l'appli et ce guide. Questions et idées sont les bienvenues dans les [Issues](../../../issues) du dépôt.
 
 **Le guide vous a servi ?** Vous pouvez offrir un café à l'atelier : il finance les écrans de test et les prochaines créatures.

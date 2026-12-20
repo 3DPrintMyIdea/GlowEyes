@@ -142,6 +142,8 @@ About 1 W in total: eyes, red nose and WiFi. A 5,000 mAh power bank lasts about 
 
 The reindeer in the photos is the beautiful model by **O.HA 3D** on MakerWorld. To fit the electronics, its head, eye cups, tuft, muzzle and nose were modified: a cavity under the tuft of fur for the board and the power bank, channels to the eyes and nose, screen seats, plus a case for the board and screen spacers. **With the designer's permission, these parts are shared as a print profile on the original model: [Animated Screen Eyes + Glowing Nose (GlowEyes)](https://makerworld.com/en/models/3373859-rentier-75cm-noams#profileId-4420344).** The reindeer itself stays under its designer's licence: give the original model a boost!
 
+**The two screen spacers are not the same height, that's normal**: the head is not symmetrical. The taller one (21 mm, `screen_spacer_R`) goes in the **right eye**, the shorter one (16 mm, `screen_spacer_L`) in the **left eye**. Swapped, they still fit, but one eye cup won't close flat and the other screen will rattle. They work either way up: turn them so the slot lets the wires through.
+
 Everything electronic is free for personal use: the firmware, the app and this guide. Questions and ideas are welcome in the repository's [Issues](../../../issues).
 
 **Did this guide help you?** You can buy the workshop a coffee: it funds test screens and the next creatures.
