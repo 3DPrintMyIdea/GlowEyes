@@ -112,7 +112,7 @@ Pendant 4 secondes, chaque écran affiche une **flèche verte** et une lettre, *
 L'appli a quatre onglets :
 - **Yeux** : allumer ou éteindre, couleur de l'iris (8 teintes, couleur libre ou **arc-en-ciel**), style (réaliste, manga ou chibi), caractère du regard (calme, normal, vif), luminosité, boutons Cligner et Clin d'œil.
 - **Nez** : couleur, luminosité et effets (fixe, pulsation, clignote, scintille, arc-en-ciel).
-- **Horaires** : jusqu'à 4 plages d'allumage automatique, avec les jours de la semaine.
+- **Horaires** : jusqu'à 6 plages d'allumage automatique, avec les jours de la semaine.
 - **Réglages** : nom de la créature, WiFi de la maison, Home Assistant, mises à jour.
 
 Avec le WiFi de la maison réglé, l'appli s'ouvre aussi sur **http://\<nom\>.local** (par exemple `http://gloweyes.local`, ou le nom donné à votre créature), sans changer de WiFi.

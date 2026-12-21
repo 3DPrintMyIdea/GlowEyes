@@ -22,7 +22,7 @@ GlowEyes helped you? You can buy the workshop a coffee: it funds test screens an
 - **8 iris colours** (brown, hazel, green, blue, grey, violet, pink, gold), any custom colour, or a slowly cycling **rainbow**.
 - **Glowing nose**: colour, brightness, effects (steady, pulse, blink, flicker, rainbow).
 - **GlowEyes web app** (FR/EN): join the `GlowEyes` WiFi, the page opens by itself (captive portal, or http://192.168.4.1).
-- **Schedule**: up to 4 time slots with week days and time zone. Time comes from the internet (home WiFi) or from the phone. Between slots, the creature deep-sleeps when nothing can reach it.
+- **Schedule**: up to 6 time slots with week days and time zone. Time comes from the internet (home WiFi) or from the phone. Between slots, the creature deep-sleeps when nothing can reach it.
 - **Home Assistant**: home WiFi and MQTT are set in the app; MQTT discovery creates lights, buttons, selects, numbers, a schedule switch and a firmware update entity.
 - **Online updates** from this repository's GitHub releases (app or Home Assistant), or upload a `.bin` from the browser.
 

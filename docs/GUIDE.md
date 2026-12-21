@@ -112,7 +112,7 @@ For 4 seconds, each screen shows a **green arrow** and a letter, **L** (left eye
 The app has four tabs:
 - **Eyes**: on/off, iris colour (8 colours, any custom colour or **rainbow**), style (realistic, manga or chibi), mood (calm, normal, lively), brightness, Blink and Wink buttons.
 - **Nose**: colour, brightness and effects (steady, pulse, blink, flicker, rainbow).
-- **Schedule**: up to 4 automatic on/off time slots, with week days.
+- **Schedule**: up to 6 automatic on/off time slots, with week days.
 - **Settings**: creature name, home WiFi, Home Assistant, updates.
 
 Once the home WiFi is set, the app also opens at **http://\<name\>.local** (for example `http://gloweyes.local`, or the name you gave your creature), without switching WiFi.

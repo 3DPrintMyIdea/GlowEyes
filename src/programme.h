@@ -66,7 +66,8 @@ void programmeSauver() {
 
 void programmeCharger() {
   P.actif = prefs.getBool("p_on", false); P.n = min<int>(prefs.getUChar("p_n", 0), NB_PLAGES);
-  if (prefs.getBytes("p_pl", P.p, sizeof(P.p)) != sizeof(P.p)) P.n = 0;
+  const size_t lu = prefs.getBytes("p_pl", P.p, sizeof(P.p));   // une version à moins de plages en a rangé moins
+  P.n = min<int>(P.n, lu / sizeof(Plage));
   String tz = prefs.getString("p_tz", FUSEAU); strlcpy(P.tz, tz.c_str(), sizeof(P.tz));
   appliquerFuseau();
 }
@@ -94,7 +95,7 @@ void commandeProg(JsonVariantConst d) {
 
 void remplirProg(JsonObject d) {
   d["actif"] = P.actif; d["tz"] = P.tz; d["heure"] = heureConnue() ? (uint32_t)time(nullptr) : 0;
-  d["voulu"] = programmeVoulu();
+  d["voulu"] = programmeVoulu(); d["max"] = NB_PLAGES;
   JsonArray a = d["plages"].to<JsonArray>();
   for (int i = 0; i < P.n; i++) { JsonObject o = a.add<JsonObject>(); o["j"] = P.p[i].jours; o["d"] = P.p[i].debut; o["f"] = P.p[i].fin; }
 }

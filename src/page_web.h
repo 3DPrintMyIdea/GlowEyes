@@ -448,7 +448,7 @@ w.appendChild(dy);const r=el('div','two');
 [['d',T.from],['f',T.to]].forEach(([k,l])=>{const f=el('div','f');f.style.marginTop=0;f.appendChild(el('label','',l));
 const t=document.createElement('input');t.type='time';t.value=hm(p[k]);t.onchange=()=>{p[k]=mn(t.value);plDirty=true};f.appendChild(t);r.appendChild(f)});
 w.appendChild(r);const x=el('button','del');x.innerHTML=svg('trash')+T.del;x.onclick=()=>{PL.splice(i,1);plDirty=true;renderPL()};w.appendChild(x);box.appendChild(w)});
-$('plAdd').disabled=PL.length>=4}
+$('plAdd').disabled=PL.length>=(S.prog.max||4)}
 function drawNet(){const r=S.reseau;
 let s=r.ssid?(r.connecte?`<span class="dot ok" style="display:inline-block;margin-right:6px"></span>${T.netOk} <b>${r.ssid}</b> · ${r.ip}<br><b>http://${S.hote_local}.local</b>`
 :`<span class="dot" style="display:inline-block;margin-right:6px"></span>${T.netTry} <b>${r.ssid}</b>…`):`<span class="dot" style="display:inline-block;margin-right:6px"></span>${T.netNo}`;
@@ -471,7 +471,7 @@ $('noseOn').onchange=e=>post('/nez',{state:e.target.checked?'ON':'OFF'});
 $('blink').onclick=()=>{post('/cligner');const g=$('logo');g.classList.remove('blink');void g.offsetWidth;g.classList.add('blink')};$('wink').onclick=()=>post('/clin');
 $('progOn').onchange=e=>post('/prog',{actif:e.target.checked});
 document.querySelectorAll('#lang button').forEach(b=>{b.classList.toggle('on',(b.dataset.l=='fr')==FR);b.onclick=()=>{localStorage.setItem('lang',b.dataset.l);location.reload()}});
-$('plAdd').onclick=()=>{if(PL.length<4){PL.push({j:127,d:16*60,f:23*60});plDirty=true;renderPL()}};
+$('plAdd').onclick=()=>{if(PL.length<(S.prog.max||4)){PL.push({j:127,d:16*60,f:23*60});plDirty=true;renderPL()}};
 $('progSave').onclick=async()=>{plDirty=false;K.p=null;await post('/prog',{actif:$('progOn').checked||PL.length>0,tz:$('tz').value,plages:PL});toast('✓ '+T.saved)};
 $('tz').onchange=async()=>{await post('/prog',{tz:$('tz').value});toast('✓ '+T.saved)};
 $('scan').onclick=async()=>{$('scan').disabled=true;try{const l=await(await fetch('/scan')).json();const d=$('ssids');d.innerHTML='';

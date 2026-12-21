@@ -96,12 +96,12 @@
 // ---- Réseau maison + Home Assistant (réglés dans l'appli ; src/secrets.h facultatif pour pré-remplir) ---
 #define NOM_RESEAU      "gloweyes"   // nom sur le réseau : http://gloweyes.local, OTA pio run -t upload --upload-port gloweyes.local
 #ifndef VERSION_RENNE                // le workflow de publication la donne depuis l'étiquette Git (v1.4 -> "1.4")
-#define VERSION_RENNE   "1.8.2"
+#define VERSION_RENNE   "1.9"
 #endif
 #define DEPOT_GITHUB    "3DPrintMyIdea/GlowEyes"   // mises à jour en ligne : releases de ce dépôt ("" = aucune)
 
 // ---- Programmation horaire ----------------------------------------------------------------
-#define NB_PLAGES       4
+#define NB_PLAGES       6
 #define FUSEAU          "CET-1CEST,M3.5.0,M10.5.0/3"   // France (heure d'été comprise) ; réglable dans l'appli
 
 // ---- Économie d'énergie --------------------------------------------------------------
