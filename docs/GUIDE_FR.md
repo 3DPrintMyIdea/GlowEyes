@@ -86,7 +86,9 @@ Pour la XIAO ESP32-S3 et l'ESP32 DevKit, suivez les tableaux ci-dessus.
 
 ## 3. Installer le programme sur la carte
 
-**Le plus simple, sans rien installer** (navigateur Chrome ou Edge) :
+**Le plus simple : la [page d'installation en un clic](https://3dprintmyidea.fr/gloweyes/#installer).** Branchez la carte, choisissez son modèle, cliquez sur « Installer ». Uniquement sur PC ou Mac, avec Chrome ou Edge (pas depuis un téléphone). La page installe toujours la dernière version.
+
+**À la main, avec le fichier `.bin`** (navigateur Chrome ou Edge) :
 1. Téléchargez dans la [dernière version](../../../releases/latest) le fichier **`gloweyes-<carte>-complete.bin`** de votre carte : `xiao_c3`, `supermini`, `xiao_s3` ou `esp32`.
    **Prenez bien celui qui finit par `-complete`.** Le fichier `gloweyes-<carte>.bin` à côté ne contient que le programme, pour les mises à jour depuis l'appli : écrit à `0x0` sur une carte neuve, la carte ne démarre pas.
 2. Ouvrez l'outil officiel d'Espressif : <https://espressif.github.io/esptool-js/>

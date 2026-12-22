@@ -86,7 +86,9 @@ Keep in mind:
 
 ## 3. Flashing the board
 
-**Easiest, nothing to install** (Chrome or Edge browser):
+**Easiest: the [one-click install page](https://3dprintmyidea.fr/gloweyes/en/#installer).** Plug the board in, pick its model, click "Install". Only from a PC or a Mac, with Chrome or Edge (not from a phone). The page always installs the latest version.
+
+**By hand, with the `.bin` file** (Chrome or Edge browser):
 1. From the [latest release](../../../releases/latest), download the **`gloweyes-<board>-complete.bin`** file for your board: `xiao_c3`, `supermini`, `xiao_s3` or `esp32`.
    **Take the one ending in `-complete`.** The `gloweyes-<board>.bin` file next to it is only the program, for updates from the app: flashed at `0x0` on a new board, the board won't start.
 2. Open Espressif's official tool: <https://espressif.github.io/esptool-js/>

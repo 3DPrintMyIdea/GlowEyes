@@ -10,6 +10,8 @@ GlowEyes helped you? You can buy the workshop a coffee: it funds test screens an
 
 [![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/3dprintmyidea)
 
+**⚡ New to this? Install it in one click: [English](https://3dprintmyidea.fr/gloweyes/en/) · [Français](https://3dprintmyidea.fr/gloweyes/)** (parts, wiring and an install button on a single page, from a PC or a Mac with Chrome or Edge)
+
 **👉 Build guide: [English](docs/GUIDE.md) · [Français](docs/GUIDE_FR.md)** (parts, wiring, flashing from the browser, the app, fitting the eyes)
 
 *Français plus bas.*
@@ -41,12 +43,16 @@ Pins, screen rotation, mirroring and hotspot name/password are in [`src/config.h
 
 ## Build and flash
 
+**Easiest**: the [one-click install page](https://3dprintmyidea.fr/gloweyes/en/) (PC or Mac, Chrome or Edge). It always installs the latest release.
+
+To build it yourself:
+
 ```
 pip install platformio
 pio run -e xiao_c3 -t upload
 ```
 
-Or flash the `…-<board>-complete.bin` file of a [release](../../releases/latest) at address `0x0` from your browser with [Espressif's web tool](https://espressif.github.io/esptool-js/) (step by step in the [build guide](docs/GUIDE.md#3-flashing-the-board)).
+Or flash by hand the `…-<board>-complete.bin` file of a [release](../../releases/latest) at address `0x0` from your browser with [Espressif's web tool](https://espressif.github.io/esptool-js/) (step by step in the [build guide](docs/GUIDE.md#3-flashing-the-board)).
 
 On first power-up each screen shows a green arrow and the letter L (left) or R (right), G / D in French, both until the app has been opened once: adjust `ROTATION_G/D`, `SENS_G/D` and `PIN_CS_G/D` if needed.
 
@@ -68,6 +74,8 @@ Designed for the *Rentier 75cm NoAMS* reindeer by O.HA 3D on MakerWorld. The rei
 ## En français
 
 Yeux animés pour créatures imprimées en 3D (un renne pour commencer, d'autres à venir) : deux écrans ronds GC9A01, une LED WS2812B facultative dans le nez, un ESP32 et une batterie externe USB dans la tête, et une appli web sur le téléphone par le WiFi de la créature (« GlowEyes »). Rien à installer, aucun cloud.
+
+**⚡ [Installation en un clic](https://3dprintmyidea.fr/gloweyes/)** : les pièces, le câblage et un bouton d'installation sur une seule page, depuis un PC ou un Mac avec Chrome ou Edge.
 
 **👉 [Guide de montage en français](docs/GUIDE_FR.md)** : matériel, câblage, installation du programme depuis le navigateur, appli, intégration des yeux.
 
