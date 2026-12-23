@@ -1,6 +1,6 @@
 # GlowEyes
 
-![GlowEyes](docs/banniere.png)
+![GlowEyes](docs/banniere.gif)
 
 Animated eyes for 3D-printed creatures (starting with a reindeer, more to come): two round GC9A01 screens (240×240), an optional WS2812B LED in the nose, an ESP32 and a USB power bank in the head, and a phone web app over the creature's own WiFi hotspot. No app to install, no cloud.
 
