@@ -18,7 +18,7 @@ static void progArc(LGFX_Device* e, int de, int a, uint16_t c) {       // portio
 
 static void progTexte(LGFX_Device* e, int p) {
   e->fillRect(52, 104, 136, 44, TFT_BLACK);
-  e->setFont(&fonts::FreeSansBold18pt7b); e->setTextDatum(textdatum_t::middle_center); e->setTextColor(TFT_WHITE);
+  e->setFont(&fonts::DejaVu40); e->setTextDatum(textdatum_t::middle_center); e->setTextColor(TFT_WHITE);
   e->drawString(String(p) + "%", 120, 126);
 }
 

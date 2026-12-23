@@ -85,6 +85,8 @@ L'appli règle le nom de la créature, les yeux (8 teintes, couleur libre ou arc
 
 ## License
 
-From v1.7 on, GlowEyes is released under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for personal, hobby, educational and other noncommercial use. **Selling devices, kits or prints that include GlowEyes requires written permission** from 3DPrint My Idea (https://3dprintmyidea.fr). Releases up to v1.6.1 remain under the MIT licence they were published with.
+GlowEyes is released under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for personal, hobby, educational and other noncommercial use. **Selling devices, kits or prints that include GlowEyes requires written permission** from 3DPrint My Idea (https://3dprintmyidea.fr).
 
-À partir de la v1.7, GlowEyes est sous licence [PolyForm Noncommercial 1.0.0](LICENSE) : usage personnel, loisir, éducatif et non commercial libre. **Vendre des objets, kits ou impressions qui intègrent GlowEyes demande l'accord écrit** de 3DPrint My Idea (https://3dprintmyidea.fr). Les versions jusqu'à la v1.6.1 restent sous la licence MIT avec laquelle elles ont été publiées.
+GlowEyes est sous licence [PolyForm Noncommercial 1.0.0](LICENSE) : usage personnel, loisir, éducatif et non commercial libre. **Vendre des objets, kits ou impressions qui intègrent GlowEyes demande l'accord écrit** de 3DPrint My Idea (https://3dprintmyidea.fr).
+
+The update screen uses the DejaVu font, under [its own licence](docs/LICENSE-DejaVu.txt). / L'écran de mise à jour utilise la police DejaVu, sous [sa propre licence](docs/LICENSE-DejaVu.txt).
