@@ -1,5 +1,5 @@
 // GlowEyes : point d'accès WiFi du renne + appli web de pilotage (portail captif). Inclus par main.cpp.
-//   Se connecter au WiFi « GlowEyes » (mot de passe PA_MDP), la page s'ouvre toute seule,
+//   Se connecter au WiFi de l'appareil (nom et mot de passe : acces.h), la page s'ouvre toute seule,
 //   sinon http://192.168.4.1. Avec le WiFi maison : http://gloweyes.local ou l'adresse IP du renne.
 // Le point d'accès reste allumé PA_DUREE_MIN minutes après la mise sous tension ou le réveil,
 // et tant qu'un téléphone y est connecté. Il coûte ≈ 80 mA : 0 = toujours allumé (renne sur secteur).
@@ -27,8 +27,9 @@ int paClients() { return paOn ? WiFi.softAPgetStationNum() : 0; }
 bool paMiseAJour() { return majEnCours; }
 
 static void envoyerEtat() {
+  if (X.maison || (paOn && srv.client().localIP() == WiFi.softAPIP())) appliOuverte = true;   // demandé par la page elle-même, pas par les sondes du téléphone
   JsonDocument d;
-  d["nom"] = nomAppareil(); d["creature"] = CREATURES[PR.creature].nom; d["hote_local"] = nomReseau();
+  d["nom"] = nomAppareil(); d["creature"] = CREATURES[PR.creature].nom; d["hote_local"] = nomReseau(); d["wifi"] = nomWifi();
   d["langue"] = langue == 1 ? "fr" : langue == 2 ? "en" : "";
   JsonArray st = d["styles"].to<JsonArray>(); for (int i = 0; i < NB_STYLES; i++) st.add(STYLES[i]);
   JsonArray cr = d["creatures"].to<JsonArray>(); for (int i = 0; i < NB_CREATURES; i++) if (i < CREATURES_APPLI || i == PR.creature) cr.add(CREATURES[i].nom); d["version"] = VERSION_RENNE; d["credit"] = CREDIT_LIGNE; d["carte"] = CARTE_NOM; d["depot"] = DEPOT_GITHUB;
@@ -109,6 +110,11 @@ static void demarrerServeur() {
     JsonDocument d; if (!lire(d)) return;
     reseauSauver(d.as<JsonVariantConst>()); srv.send(200, "text/plain", "OK"); tRedemarrer = millis() | 1;
   });
+  srv.on("/usine", HTTP_POST, [] {                                    // corps « EFFACER » exigé : jamais par accident
+    if (srv.arg("plain") != "EFFACER") { srv.send(400, "text/plain", "EFFACER ?"); return; }
+    srv.sendHeader("Connection", "close"); srv.send(200, "text/plain", "OK"); delay(500);
+    remiseAZero();
+  });
   srv.on("/maj/verifier", HTTP_POST, [] { majVerifier(); envoyerEtat(); });
   srv.on("/maj/installer", HTTP_POST, [] { majDemander(); srv.send(202, "text/plain", "OK"); });
   srv.on("/maj", HTTP_POST, [] {                                      // firmware envoyé depuis le navigateur
@@ -136,7 +142,7 @@ static void demarrerServeur() {
 
 void paDemarrer() {
 #if PA_ACTIF
-  WiFi.softAP(nomAppareil(), strlen(PA_MDP) >= 8 ? PA_MDP : nullptr, 6, 0, 4);
+  WiFi.softAP(nomWifi().c_str(), X.mdp.c_str(), 6, 0, 4);
   delay(100);
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 4, 2)
   WiFi.AP.enableDhcpCaptivePortal();                                 // option DHCP 114 : le téléphone ouvre la page dès la connexion
@@ -146,7 +152,6 @@ void paDemarrer() {
   if (!reseauConfigure()) MDNS.begin(nomReseau().c_str());                    // avec le WiFi maison, ArduinoOTA le lance déjà
   paOn = true; tDernierUsage = millis();
   if (batterieExterne()) WiFi.setSleep(false);
-  Serial.printf("point d'accès %s : http://%s\n", nomAppareil(), WiFi.softAPIP().toString().c_str());
 #endif
   if (paOn || reseauConfigure()) demarrerServeur();
   if (paOn && !reseauConfigure()) MDNS.addService("http", "tcp", 80);

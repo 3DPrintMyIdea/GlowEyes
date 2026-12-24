@@ -14,6 +14,7 @@
 #include <PubSubClient.h>
 #include <ArduinoOTA.h>
 #include <ESPmDNS.h>
+#include <esp_mac.h>
 #if __has_include("secrets.h")
 #include "secrets.h"
 #endif
@@ -191,7 +192,8 @@ static void connecterMQTT() {
 
 // ------------------------------------------------------------------ démarrage et boucle
 void reseauDemarrer() {
-  uint8_t m[6]; WiFi.macAddress(m);
+  uint8_t m[6] = {}; esp_read_mac(m, ESP_MAC_WIFI_STA);  // lue dans la puce : WiFi.macAddress() ne rend rien avant le démarrage du WiFi
+                                                         // (identifiant faux et changeant dans Home Assistant jusqu'à la 1.9.1)
   char b[7]; snprintf(b, sizeof b, "%02x%02x%02x", m[3], m[4], m[5]); ID = b; BASE = "gloweyes/" + ID;
   if (!reseauConfigure()) return;
   WiFi.mode(WIFI_STA); WiFi.setHostname(nomReseau().c_str()); WiFi.begin(W.ssid.c_str(), W.mdp.c_str());

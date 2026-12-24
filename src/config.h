@@ -84,10 +84,11 @@
 
 // ---- GlowEyes : point d'accès WiFi + appli web de pilotage (web.h) ---------------------
 #define PA_ACTIF        1            // 0 = pas de point d'accès
-#define PA_NOM          "GlowEyes"   // nom au premier démarrage (WiFi du point d'accès, titre de l'appli) ; se change dans l'appli
+#define PA_NOM          "GlowEyes"   // nom au premier démarrage (titre de l'appli, et WiFi suivi de la fin de la MAC : GlowEyes-7F3A) ; se change dans l'appli
 #define CREATURE        0            // créature au premier démarrage : 0 renne, 1 lapin ; se change dans l'appli
 #define CREATURES_APPLI 1            // créatures proposées dans l'appli (les premières de la liste) ; le choix est masqué s'il n'y en a qu'une
-#define PA_MDP          "gloweyes"   // 8 caractères minimum ; "" = WiFi ouvert (déconseillé : n'importe quel voisin pilote le renne)
+#define PA_MDP          ""           // "" = tiré au hasard au premier démarrage, différent sur chaque appareil (acces.h) ; sinon imposé, 8 caractères minimum
+#define PA_MDP_ANCIEN   "gloweyes"   // celui d'avant la 1.10 : gardé seulement par les appareils déjà réglés
 #define BATTERIE_EXTERNE 1          // 1 = alimenté par une batterie externe USB (power bank) : réglable aussi dans l'appli
                                      // jamais de veille profonde ni de point d'accès coupé, sinon la batterie se coupe (courant trop faible)
 #define PA_DUREE_MIN    20           // coupé après 20 min sans téléphone connecté (≈ 80 mA économisés) ; 0 = toujours allumé
@@ -96,7 +97,7 @@
 // ---- Réseau maison + Home Assistant (réglés dans l'appli ; src/secrets.h facultatif pour pré-remplir) ---
 #define NOM_RESEAU      "gloweyes"   // nom sur le réseau : http://gloweyes.local, OTA pio run -t upload --upload-port gloweyes.local
 #ifndef VERSION_RENNE                // le workflow de publication la donne depuis l'étiquette Git (v1.4 -> "1.4")
-#define VERSION_RENNE   "1.9.1"
+#define VERSION_RENNE   "1.10"
 #endif
 #define DEPOT_GITHUB    "3DPrintMyIdea/GlowEyes"   // mises à jour en ligne : releases de ce dépôt ("" = aucune)
 

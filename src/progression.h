@@ -24,6 +24,7 @@ static void progTexte(LGFX_Device* e, int p) {
 
 void progressionDebut() {
   if (progPct >= 0) return;
+  accesFin();
   progYeux = yeuxVisibles();
   majNez(0, false);
   communFin();

@@ -450,8 +450,10 @@ void ouvrirYeux() {
   dessiner(millis()); luminosite(E.lum); E.sourire = 1;
 }
 bool yeuxVisibles() { return E.yeuxOn && !E.endormi; }
+void accesFin();                                                       // acces.h
 void allumerYeux(bool on) {
   if (on == E.yeuxOn) return;
+  accesFin();
   bool avant = yeuxVisibles(); E.yeuxOn = on;
   if (avant && !yeuxVisibles()) fermerYeux();
   if (!avant && yeuxVisibles()) ouvrirYeux();
@@ -476,10 +478,12 @@ void sauver() {
 #include "programme.h"     // plages horaires
 #include "reseau.h"        // WiFi maison, MQTT, NTP
 #include "maj.h"           // mise à jour en ligne (GitHub)
+#include "acces.h"         // nom et mot de passe WiFi propres à l'appareil, QR code, console
 #include "web.h"           // point d'accès GlowEyes + appli web
 
 void charger() {
   prefs.begin("renne", false);
+  accesCharger();                                                      // en premier : reconnaît un appareil déjà réglé
   reseauCharger(); programmeCharger();
   langue = prefs.getUChar("langue", 0) % 3;
   choisirCaractere(prefs.getUChar("carac", CARACTERE)); A.style = prefs.getUChar("style", STYLE_YEUX) % NB_STYLES;
@@ -575,7 +579,8 @@ void setup() {
   if (reveilParPIR) { E.prochainClign = millis() + 250; E.sourire = 1; }                 // réveil : petit air content
   Serial.printf(CREDIT_LIGNE " - " CREDIT_SITE "\n");
   Serial.printf("GlowEyes %s (%s, %lu MHz, %lu ko libres) : sprite 240x%d, batterie %d mV, WiFi maison %s, point d'accès %s\n", VERSION_RENNE, CARTE_NOM,
-                (unsigned long)getCpuFrequencyMhz(), (unsigned long)(ESP.getFreeHeap() / 1024), BANDE, vbat_mV(), reseauConfigure() ? W.ssid.c_str() : "non", paActif() ? nomAppareil() : "non");
+                (unsigned long)getCpuFrequencyMhz(), (unsigned long)(ESP.getFreeHeap() / 1024), BANDE, vbat_mV(), reseauConfigure() ? W.ssid.c_str() : "non", paActif() ? nomWifi().c_str() : "non");
+  accesDemarrer();
 }
 
 void loop() {
@@ -587,6 +592,7 @@ void loop() {
   uint32_t t = millis();
   if (t - dernier < 33) return;                                        // ~30 images/s au plus
   dernier = t;
+  if (accesBoucle(t)) { majNez(t, true); return; }                     // accès WiFi affichés : pas encore d'yeux
   programmeBoucle(t);
   const bool seul = !reseauConfigure() && !paActif() && !batterieExterne();   // personne ne peut le joindre : veille profonde permise
                                                                        // (jamais sur batterie externe : elle se couperait faute de courant)

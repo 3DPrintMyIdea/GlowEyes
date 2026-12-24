@@ -329,7 +329,7 @@ const TZ=[['Europe (Paris, Bruxelles, Berlin…)','CET-1CEST,M3.5.0,M10.5.0/3'],
 const $=id=>document.getElementById(id);
 let S=null,busy=0,PL=null,plDirty=false,CR=['',''],arcT=null;const K={},slide={},tmr={};
 const CRX=FR?['la créature','La créature']:['the creature','The creature'];
-const tx=s=>s.replace('{c}',CR[0]).replace('{C}',CR[1]).replace('{n}',S?S.nom:'');
+const tx=s=>s.replace('{c}',CR[0]).replace('{C}',CR[1]).replace('{n}',S?(S.wifi||S.nom):'');
 const hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
 const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
 const same=(a,b)=>a&&b&&a.every((v,i)=>Math.abs(v-b[i])<3);
