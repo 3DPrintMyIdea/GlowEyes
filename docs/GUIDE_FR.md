@@ -95,7 +95,7 @@ Pour la XIAO ESP32-S3 et l'ESP32 DevKit, suivez les tableaux ci-dessus.
 3. Branchez la carte en USB (batterie débranchée) avec un câble qui transmet les données (beaucoup ne font que la charge), cliquez **Connect** et choisissez son port. Si rien n'apparaît, débranchez, maintenez le bouton **BOOT** de la carte et rebranchez.
 4. Adresse **`0x0`**, choisissez le fichier, puis **Program**. Débranchez et rebranchez à la fin.
 
-**Pour les bidouilleurs** : projet PlatformIO, `pio run -e xiao_c3 -t upload` (ou `supermini`, `xiao_s3`, `esp32`). Les broches et le mot de passe du WiFi se changent dans [`src/config.h`](../src/config.h).
+**Pour les bidouilleurs** : projet PlatformIO, `pio run -e xiao_c3 -t upload` (ou `supermini`, `xiao_s3`, `esp32`). Les broches se changent dans [`src/config.h`](../src/config.h).
 
 Ensuite, les mises à jour se font **depuis l'appli**, sans câble.
 
@@ -108,8 +108,18 @@ Pendant 4 secondes, chaque écran affiche une **flèche verte** et une lettre, *
 
 ## 5. L'appli GlowEyes
 
-1. Sur le téléphone, connectez-vous au WiFi **GlowEyes**, mot de passe **gloweyes**.
-2. La page s'ouvre toute seule. Sinon, allez sur **http://192.168.4.1**.
+Chaque appareil a son propre WiFi : un nom comme **GlowEyes-7F3A** et un mot de passe créé au hasard au premier démarrage.
+
+1. Au premier démarrage, l'œil gauche affiche un **QR code** : visez-le avec l'appareil photo du téléphone et acceptez la connexion. L'œil droit affiche le nom du WiFi et le mot de passe en clair.
+2. Selon le téléphone, l'appli s'ouvre toute seule. Sinon, un **second QR code** apparaît juste après la connexion, à tout moment et quelle que soit la façon de rejoindre le WiFi : visez-le pour l'ouvrir, ou allez sur **http://192.168.4.1**.
+
+Les yeux s'animent dès que l'appli est ouverte, ou au bout de 3 minutes si aucun téléphone ne se connecte. Tant qu'aucun téléphone ne s'est connecté, le QR code revient à chaque démarrage.
+
+- **Revoir le QR code** : éteignez et rallumez 3 fois de suite, en laissant allumé moins de 5 secondes à chaque fois. Il reste affiché 2 minutes.
+- **WiFi de la maison réglé** : à chaque démarrage, l'œil gauche affiche pendant 8 secondes un QR code qui ouvre l'appli. Votre téléphone doit être sur le WiFi de la maison.
+- **Sans écran branché** : le nom et le mot de passe s'affichent dans la console série (115200 bauds), par exemple celle de la page d'installation. Appuyez sur Entrée pour les réafficher.
+- **Mise à jour depuis une version d'avant la 1.10** : si l'appareil a déjà été réglé, il garde son WiFi et le mot de passe **gloweyes**.
+- **Réinstaller le fichier `-complete`** efface les réglages : l'appareil crée alors un nouveau mot de passe.
 
 L'appli a quatre onglets :
 - **Yeux** : allumer ou éteindre, couleur de l'iris (8 teintes, couleur libre ou **arc-en-ciel**), style (réaliste, manga ou chibi), caractère du regard (calme, normal, vif), luminosité, boutons Cligner et Clin d'œil.

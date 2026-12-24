@@ -23,7 +23,7 @@ GlowEyes helped you? You can buy the workshop a coffee: it funds test screens an
 - **Lifelike gaze**: saccades and micro-saccades, breathing pupil, single and double blinks, three moods (calm, normal, lively).
 - **8 iris colours** (brown, hazel, green, blue, grey, violet, pink, gold), any custom colour, or a slowly cycling **rainbow**.
 - **Glowing nose**: colour, brightness, effects (steady, pulse, blink, flicker, rainbow).
-- **GlowEyes web app** (FR/EN): join the `GlowEyes` WiFi, the page opens by itself (captive portal, or http://192.168.4.1).
+- **GlowEyes web app** (FR/EN): scan the QR code shown on the eye at first start, the page opens by itself (captive portal, or http://192.168.4.1).
 - **Schedule**: up to 6 time slots with week days and time zone. Time comes from the internet (home WiFi) or from the phone. Between slots, the creature deep-sleeps when nothing can reach it.
 - **Home Assistant**: home WiFi and MQTT are set in the app; MQTT discovery creates lights, buttons, selects, numbers, a schedule switch and a firmware update entity.
 - **Online updates** from this repository's GitHub releases (app or Home Assistant), or upload a `.bin` from the browser.
@@ -39,7 +39,7 @@ GlowEyes helped you? You can buy the workshop a coffee: it funds test screens an
 
 Designed to run from a **USB power bank** (power bank mode on by default, so it never switches itself off).
 
-Pins, screen rotation, mirroring and hotspot name/password are in [`src/config.h`](src/config.h). Change `PA_MDP` (hotspot password) before you build.
+Pins, screen rotation, mirroring and default name are in [`src/config.h`](src/config.h). Each device creates its own random hotspot password on first start (set `PA_MDP` to force one).
 
 ## Build and flash
 

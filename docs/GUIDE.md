@@ -95,7 +95,7 @@ Keep in mind:
 3. Plug the board in over USB (power bank unplugged) with a cable that carries data (many only charge), click **Connect** and pick its port. If nothing shows up, unplug, hold the board's **BOOT** button and plug it back in.
 4. Address **`0x0`**, choose the file, then **Program**. Unplug and plug back in when it's done.
 
-**For tinkerers**: PlatformIO project, `pio run -e xiao_c3 -t upload` (or `supermini`, `xiao_s3`, `esp32`). Pins and the WiFi password are in [`src/config.h`](../src/config.h).
+**For tinkerers**: PlatformIO project, `pio run -e xiao_c3 -t upload` (or `supermini`, `xiao_s3`, `esp32`). Pins are set in [`src/config.h`](../src/config.h).
 
 After that, updates are installed **from the app**, no cable needed.
 
@@ -108,8 +108,18 @@ For 4 seconds, each screen shows a **green arrow** and a letter, **L** (left eye
 
 ## 5. The GlowEyes app
 
-1. On your phone, join the **GlowEyes** WiFi, password **gloweyes**.
-2. The page opens by itself. If it doesn't, go to **http://192.168.4.1**.
+Each device has its own WiFi: a name like **GlowEyes-7F3A** and a random password created on first start.
+
+1. On first start, the left eye shows a **QR code**: point your phone camera at it and accept the connection. The right eye shows the WiFi name and password in plain text.
+2. On some phones the app opens by itself. If not, a **second QR code** appears right after a phone connects, at any time and however it joined the WiFi: scan it to open the app, or go to **http://192.168.4.1**.
+
+The eyes come alive as soon as the app is open, or after 3 minutes if no phone connects. Until a phone has connected once, the QR code comes back at every start.
+
+- **To see the QR code again**: switch off and on 3 times in a row, leaving it on for less than 5 seconds each time. It stays on screen for 2 minutes.
+- **Once the home WiFi is set**: at every start, the left eye shows a QR code that opens the app, for 8 seconds. Your phone must be on the home WiFi.
+- **No screens connected**: the WiFi name and password are printed on the serial console (115200 baud), for example the one on the install page. Press Enter to show them again.
+- **Updating from a version before 1.10**: a device that was already set up keeps its WiFi name and the password **gloweyes**.
+- **Reinstalling the `-complete` file** erases the settings, so the device creates a new password.
 
 The app has four tabs:
 - **Eyes**: on/off, iris colour (8 colours, any custom colour or **rainbow**), style (realistic, manga or chibi), mood (calm, normal, lively), brightness, Blink and Wink buttons.
