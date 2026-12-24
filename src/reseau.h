@@ -39,9 +39,19 @@
 
 struct { String ssid, mdp, hote, util, mqmdp; uint16_t port = MQTT_PORT; bool batExt = BATTERIE_EXTERNE; } W;
 bool batterieExterne() { return W.batExt; }
-static WiFiClient wifiClient;
+// PubSubClient attend la réponse du serveur en boucle serrée, sans rendre la main : la pile réseau ne tournait plus et la réponse
+// n'était jamais lue, sauf au démarrage. Après une coupure (Home Assistant redémarré), l'appareil restait donc indisponible.
+class ClientMQTT : public WiFiClient {
+ public:
+  bool patient = false;
+  int available() override { const int n = WiFiClient::available(); if (!n && patient) delay(1); return n; }
+};
+static ClientMQTT wifiClient;
 static PubSubClient mqtt(wifiClient);
-static String ID, BASE;
+#ifndef CLE_HA
+#define CLE_HA "ha_id"                                    // réglage : identifiant Home Assistant repris (appareil d'avant la 1.10)
+#endif
+static String ID, BASE, MAC6;                            // MAC6 : fin de la vraie MAC ; ID : la même, ou l'identifiant repris d'une ancienne version
 static uint32_t tEssai = 0, tPerte = 0, tRelance = 0;
 static bool otaPret = false, staEnPause = false;
 
@@ -136,8 +146,50 @@ void etatMaj() { if (!mqtt.connected()) return; JsonDocument d; remplirMaj(d.to<
 void publierPassage(bool p) { if (mqtt.connected()) mqtt.publish((BASE + "/passage").c_str(), p ? "ON" : "OFF", true); }
 void publierBatterie(int mV) { if (mqtt.connected() && mV > 0) mqtt.publish((BASE + "/batterie").c_str(), String(mV / 1000.f, 2).c_str(), true); }
 
+// ------------------------------------------------------------------ reprise de l'entrée Home Assistant d'avant la 1.10
+// Jusqu'à la 1.9.1 l'identifiant était faux (MAC lue trop tôt) et pouvait changer d'un démarrage à l'autre. Au premier démarrage
+// après la mise à jour, on cherche celui que cet appareil utilisait juste avant et on le garde pour toujours : même entrée dans
+// Home Assistant, donc mêmes automatisations. Le sien porte le même nom, une version d'avant la 1.10, et n'est plus en ligne :
+// soit il se coupe sous nos yeux (le serveur MQTT met ≈ 20 s à s'en apercevoir), soit c'est l'entrée hors ligne à la version la
+// plus récente. Un autre appareil en ligne n'est jamais pris. En cas de doute (doublons de même version) : la vraie MAC.
+// Rien n'est jamais effacé.
+#define HA_MAX 24
+struct AncienHA { String id, sw; bool enLigne = false, coupe = false, vu = false; };
+static AncienHA* anciens = nullptr;
+static int nAnciens = 0, phaseHA = 0;                    // 0 rien en cours, 1 recherche des entrées, 2 attente des coupures
+static uint32_t tPhaseHA = 0;
+static int compareVersions(const String& a, const String& b);   // maj.h
+
+static bool repriseHAUtile() {
+#ifdef ESSAI_HA
+  return !prefs.isKey(CLE_HA);
+#endif
+  return !prefs.getBool("pa_suf", true) && !prefs.isKey(CLE_HA);        // appareil déjà réglé avant la 1.10, première fois
+}
+
+static bool recuHA(const String& s, const String& v) {   // messages de la recherche
+  static const char DEBUT[] = "homeassistant/light/gloweyes_";
+  if (s.startsWith("homeassistant/")) {
+    if (phaseHA != 1 || nAnciens >= HA_MAX || !s.startsWith(DEBUT) || !s.endsWith("/yeux/config")) return true;
+    const String id = s.substring(sizeof(DEBUT) - 1, s.length() - 12);
+    JsonDocument d;
+    if (id == MAC6 || deserializeJson(d, v)) return true;
+    const String nom = d["dev"]["name"] | "", sw = d["dev"]["sw"] | "";
+    if (nom.equalsIgnoreCase(PR.nom) && sw.length() && compareVersions(sw, "1.10") < 0) { anciens[nAnciens].id = id; anciens[nAnciens++].sw = sw; }
+    return true;
+  }
+  if (!s.endsWith("/dispo")) return false;
+  for (int i = 0; i < nAnciens; i++) if (s == "gloweyes/" + anciens[i].id + "/dispo") {
+    if (v == "online") anciens[i].enLigne = true;
+    else if (v == "offline" && anciens[i].enLigne) anciens[i].coupe = true;
+    anciens[i].vu = true;
+  }
+  return true;
+}
+
 static void recu(char* sujet, byte* data, unsigned int n) {
   String s(sujet), v((const char*)data, n);
+  if (phaseHA && recuHA(s, v)) return;
   if (s.endsWith("/cligner")) { cligner(); return; }
   if (s.endsWith("/clin")) { clinDoeil(); return; }
   if (s.endsWith("/maj/installer")) { majDemander(); return; }
@@ -154,11 +206,24 @@ static void recu(char* sujet, byte* data, unsigned int n) {
   else if (s.endsWith("/nez/set")) commandeNez(d.as<JsonVariantConst>());
 }
 
+static void annoncerTout();
 static void connecterMQTT() {
-  if (!mqtt.connect(("gloweyes-" + ID).c_str(), W.util.c_str(), W.mqmdp.c_str(), (BASE + "/dispo").c_str(), 0, true, "offline")) {
+  wifiClient.patient = true;
+  const bool ok = mqtt.connect(("gloweyes-" + ID).c_str(), W.util.c_str(), W.mqmdp.c_str(), (BASE + "/dispo").c_str(), 0, true, "offline");
+  wifiClient.patient = false;
+  if (!ok) {
     Serial.printf("MQTT : échec (%d)\n", mqtt.state()); return;
   }
   Serial.println("MQTT connecté");
+  if (repriseHAUtile()) {                                // l'annonce attend la fin de la recherche (une minute au plus, une seule fois)
+    delete[] anciens; anciens = new AncienHA[HA_MAX]; nAnciens = 0; phaseHA = 1; tPhaseHA = millis();
+    mqtt.subscribe("homeassistant/light/+/yeux/config");
+    return;
+  }
+  annoncerTout();
+}
+
+static void annoncerTout() {
   mqtt.publish((BASE + "/dispo").c_str(), "online", true);
   annoncerLumiere("Yeux", "yeux", TEINTE_NOM, NB_TEINTES, true, "mdi:eye");
   annoncerLumiere("Nez", "nez", NEZ_EFFETS, NB_NEZ_EFFETS, false, "mdi:circle");
@@ -190,11 +255,47 @@ static void connecterMQTT() {
   etatYeux(); etatNez(); etatAnim(); etatProg(); etatMaj(); publierBatterie(vbat_mV());
 }
 
+static void repriseHABoucle() {
+  if (!phaseHA) return;
+  if (!mqtt.connected()) { phaseHA = 0; return; }        // coupure pendant la recherche : tout reprend à la prochaine connexion
+  const uint32_t d = millis() - tPhaseHA;
+  if (phaseHA == 1) {
+    if (d < 3000) return;
+    mqtt.unsubscribe("homeassistant/light/+/yeux/config");
+    for (int i = 0; i < nAnciens; i++) mqtt.subscribe(("gloweyes/" + anciens[i].id + "/dispo").c_str());
+    phaseHA = 2; tPhaseHA = millis();
+    return;
+  }
+  int coupe = -1, enLigne = 0, recent = -1; bool doute = false;
+  for (int i = 0; i < nAnciens; i++) {
+    if (anciens[i].coupe) coupe = i;
+    else if (anciens[i].enLigne) enLigne++;
+    else if (anciens[i].vu) {
+      const int c = recent < 0 ? 1 : compareVersions(anciens[i].sw, anciens[recent].sw);
+      if (c > 0) { recent = i; doute = false; } else if (c == 0) doute = true;
+    }
+  }
+  if (d < 3000 || (coupe < 0 && enLigne > 0 && d < 60000)) return;      // une entrée encore en ligne : la nôtre, pas encore coupée, ou un autre appareil
+  const String id = coupe >= 0 ? anciens[coupe].id : recent >= 0 && !doute ? anciens[recent].id : MAC6;
+  for (int i = 0; i < nAnciens; i++) mqtt.unsubscribe(("gloweyes/" + anciens[i].id + "/dispo").c_str());
+  Serial.printf("Home Assistant : %d ancienne(s) entrée(s), identifiant gardé %s\n", nAnciens, id.c_str());
+  delete[] anciens; anciens = nullptr; nAnciens = 0; phaseHA = 0;
+  prefs.putString(CLE_HA, id);
+  if (id == MAC6) { annoncerTout(); return; }
+  ID = id; BASE = "gloweyes/" + ID;
+  mqtt.disconnect(); tEssai = (millis() - 27000) | 1;    // nouvelle connexion dans 3 s : le message « offline » de secours doit porter le bon identifiant
+}
+
 // ------------------------------------------------------------------ démarrage et boucle
 void reseauDemarrer() {
   uint8_t m[6] = {}; esp_read_mac(m, ESP_MAC_WIFI_STA);  // lue dans la puce : WiFi.macAddress() ne rend rien avant le démarrage du WiFi
                                                          // (identifiant faux et changeant dans Home Assistant jusqu'à la 1.9.1)
-  char b[7]; snprintf(b, sizeof b, "%02x%02x%02x", m[3], m[4], m[5]); ID = b; BASE = "gloweyes/" + ID;
+  char b[7]; snprintf(b, sizeof b, "%02x%02x%02x", m[3], m[4], m[5]); MAC6 = ID = b;
+#ifndef ESSAI_HA
+  if (!prefs.getBool("pa_suf", true))                                  // appareil d'avant la 1.10 seulement
+#endif
+    ID = prefs.getString(CLE_HA, MAC6);
+  BASE = "gloweyes/" + ID;
   if (!reseauConfigure()) return;
   WiFi.mode(WIFI_STA); WiFi.setHostname(nomReseau().c_str()); WiFi.begin(W.ssid.c_str(), W.mdp.c_str());
   if (W.batExt) WiFi.setSleep(false);                    // batterie externe : radio toujours active, ≈ 80 mA tirés en continu
@@ -230,4 +331,5 @@ void reseauBoucle() {
   ArduinoOTA.handle();
   if (W.hote.length() && !mqtt.connected() && (tEssai == 0 || millis() - tEssai > 30000)) { tEssai = millis(); connecterMQTT(); }
   mqtt.loop();
+  repriseHABoucle();
 }

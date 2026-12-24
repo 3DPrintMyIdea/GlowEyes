@@ -41,7 +41,7 @@ bool paActif();                                          // web.h
 
 String nomWifi() {
   if (!X.suffixe) return PR.nom;
-  String s = ID.substring(2); s.toUpperCase();
+  String s = MAC6.substring(2); s.toUpperCase();
   return PR.nom + "-" + s;
 }
 
