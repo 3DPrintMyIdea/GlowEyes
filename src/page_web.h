@@ -159,6 +159,7 @@ h3{margin:18px 6px 8px;font-size:12.5px;font-weight:600;letter-spacing:.6px;text
 #crea img{height:74px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
 .mini header{flex-direction:row;gap:12px;padding:2px 4px 8px}.mini #logo{width:44px;height:52px}.mini h1{flex:1;min-width:0;margin:0;font-size:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 details>summary{list-style:none;cursor:pointer}
+.steps{margin:14px 0 12px;padding-left:22px;line-height:1.55;font-size:15px}.steps li{margin:7px 0;padding-left:4px}.steps li::marker{color:var(--acc);font-weight:700}.steps svg{width:19px;height:19px;vertical-align:-4px}#hsPre a{display:block;margin-top:6px;color:var(--acc2);font-weight:600;overflow-wrap:anywhere}#hsPre{margin:4px 0 14px}#hsPre:empty{display:none}
 details>summary::-webkit-details-marker{display:none}
 details .chev{transition:transform .25s;color:var(--dim)}details[open] .chev{transform:rotate(90deg)}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;
@@ -239,6 +240,8 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin:18px 0 4px}foote
 <div class="in">
 <div class="seg" id="lang"><button data-l="fr">Français</button><button data-l="en">English</button></div>
 </div></details>
+<details id="hs"><summary class="top"><span class="ic" data-i="phone"></span><div><h2 data-t="hs"></h2><small data-t="hsSub"></small></div><span class="chev" data-i="chev"></span></summary>
+<div class="in"><div class="note" id="hsPre"></div><div class="seg" id="hsOs"><button>iPhone · iPad</button><button>Android</button></div><ol class="steps" id="hsSteps"></ol><div class="note" id="hsNote"></div></div></details>
 </div>
 
 <h3 data-t="grpNet"></h3><div class="card set">
@@ -287,6 +290,8 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin:18px 0 4px}foote
 <script>
 const FR=(localStorage.getItem('lang')||navigator.language||'').startsWith('fr');
 const T=FR?{eyes:'Yeux',nose:'Nez',color:'Couleur',bright:'Luminosité',blink:'Cligner',wink:"Clin d'œil",effect:'Effet',custom:'Perso',rainbow:'Arc-en-ciel',
+hs:"Sur l'écran d'accueil",hsSub:'Ouvrir comme une vraie appli',hsIos:['Ouvre cette page dans <b>Safari</b>.','Touche <b>Partager</b> {s}. Il est parfois rangé derrière le bouton <b>···</b>.',"Choisis <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>."],hsAnd:['Ouvre cette page dans <b>Chrome</b>.','Touche le menu <b>⋮</b> en haut à droite.',"Choisis <b>Ajouter à l'écran d'accueil</b>, puis <b>Créer un raccourci</b> si Chrome le propose."],
+hsNoteI:"Au premier lancement, l'icône peut redemander le code une fois : c'est normal.",hsNoteA:"Avec Samsung Internet : menu <b>≡</b>, <b>Ajouter à</b>, puis <b>Écran d'accueil</b>.",hsIp:"Ouvre d'abord cette adresse : elle ne change jamais, l'icône marchera toujours.",hsPa:"Relie d'abord {c} au WiFi de la maison, puis ouvre l'appli depuis ce WiFi : l'icône marchera sans changer de réseau.",hsPc:'À faire depuis ton téléphone, sur le WiFi de la maison.',
 lids:'Paupières',lidN:['D\'origine','Blanc','Crème','Beige','Caramel','Brun','Gris','Noir','Rose'],mood:'Caractère',styleL:'Style',stl:{'réaliste':'Réaliste',manga:'Manga',chibi:'Chibi'},who:'Créature et nom',grpMe:'Mon GlowEyes',grpNet:'Connexion',grpHw:'Matériel et mise à jour',nomL:'Nom (et WiFi)',wifi:'WiFi de la maison',
 crs:{renne:'Renne'},on:'Connecté',off:'Hors ligne',lit:'Allumés',unlit:'Éteints',litN:'Allumé',unlitN:'Éteint',
 tabs:['Yeux','Nez','Horaires','Réglages'],prog:"Heures d'allumage",progOn:"Allumé pendant les plages ci-dessous, éteint en dehors. Entre deux, tu peux toujours l'allumer ou l'éteindre à la main.",
@@ -305,6 +310,8 @@ batExt:'Sur batterie externe',batHint:'Garde {c} toujours éveillé, sinon la ba
 lk:'Première visite',lkQr:"Un code à 6 chiffres va s'afficher sur les yeux. À faire une seule fois par téléphone ou ordinateur.",lkType:'Tape le code affiché sur les yeux.',lkShow:'Afficher le code',lkNew:'Afficher un nouveau code',lkCode:'Code incorrect',lkAlt:'Utiliser le mot de passe',lkP:'Mot de passe du WiFi {w}',lkGo:'Ouvrir',lkNo:"C'est le WiFi créé par l'appareil, pas celui de ta box. Mot de passe perdu ? Allume-le 3 fois de suite, en moins de 5 secondes à chaque fois : il s'affiche sur l'œil.",lkBad:'Mot de passe incorrect',lkOld:'QR code expiré : affiche le code',lkWait:'Attends un peu, puis réessaie',
 moods:{calme:'Calme',normal:'Normal',vif:'Vif'}}
 :{eyes:'Eyes',nose:'Nose',color:'Colour',bright:'Brightness',blink:'Blink',wink:'Wink',effect:'Effect',custom:'Custom',rainbow:'Rainbow',
+hs:'Home screen icon',hsSub:'Open it like a real app',hsIos:['Open this page in <b>Safari</b>.','Tap <b>Share</b> {s}. It may be behind the <b>···</b> button.','Choose <b>Add to Home Screen</b>, then <b>Add</b>.'],hsAnd:['Open this page in <b>Chrome</b>.','Tap the <b>⋮</b> menu at the top right.','Choose <b>Add to Home screen</b>, then <b>Create shortcut</b> if Chrome offers it.'],
+hsNoteI:'The first time, the icon may ask for the code once more: this is normal.',hsNoteA:'With Samsung Internet: <b>≡</b> menu, <b>Add to</b>, then <b>Home screen</b>.',hsIp:'Open this address first: it never changes, so the icon will always work.',hsPa:'First connect {c} to your home WiFi, then open the app from that WiFi: the icon will work without switching networks.',hsPc:'Do this from your phone, on your home WiFi.',
 lids:'Eyelids',lidN:['Original','White','Cream','Beige','Caramel','Brown','Grey','Black','Pink'],mood:'Mood',styleL:'Style',stl:{'réaliste':'Realistic',manga:'Manga',chibi:'Chibi'},who:'Creature and name',grpMe:'My GlowEyes',grpNet:'Connection',grpHw:'Hardware and updates',nomL:'Name (and WiFi)',wifi:'Home WiFi',
 crs:{renne:'Reindeer'},on:'Connected',off:'Offline',lit:'On',unlit:'Off',litN:'On',unlitN:'Off',
 tabs:['Eyes','Nose','Schedule','Settings'],prog:'On hours',progOn:'On during the time slots below, off the rest of the time. In between, you can still switch it on or off by hand.',
@@ -326,7 +333,7 @@ const EN={brun:'brown',noisette:'hazel',vert:'green',bleu:'blue',gris:'grey',vio
 fixe:'steady',pulsation:'pulse',clignote:'blink',scintille:'flicker','arc-en-ciel':'rainbow'};
 const nm=s=>FR?s:(EN[s]||s),cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 // icônes (traits 24 x 24)
-const IC={
+const IC={phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M11 18.5h2"/>',share:'<path d="M12 14.5V3.5M8.3 7L12 3.3 15.7 7M8 10.5H5.5v10h13v-10H16"/>',
 lock:'<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 nose:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
@@ -390,7 +397,7 @@ async function api(u,o){let r=await fetch(u,o);if(r.status==401&&(await fetch('/
 async function post(p,o){busy++;haptic();try{const r=await api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:o?JSON.stringify(o):''});
 if(r.status==200&&(r.headers.get('Content-Type')||'').includes('json')){S=await r.json();draw()}}catch(e){if(e!=401)toast(T.off,1)}busy--}
 function syncLang(){const l=FR?'fr':'en';if(S.langue!==l){S.langue=l;fetch('/langue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({l})}).catch(()=>{})}}
-async function load(){if(busy||document.body.classList.contains('lock'))return;try{const r=await api('/etat',{cache:'no-store'});S=await r.json();document.body.classList.remove('wait','offline');draw();syncClock();syncLang();relais()}
+async function load(){if(busy||document.body.classList.contains('lock'))return;try{const r=await api('/etat',{cache:'no-store'});S=await r.json();document.body.classList.remove('wait','offline');draw();syncClock();syncLang();hsMaj();relais()}
 catch(e){if(e==401)return;document.body.classList.add('offline');$('status').innerHTML=`<span class="dot bad"></span>${T.off}`}}
 // reconnue sur une adresse, la page se fait connaître une fois sur l'autre (nom.local / IP), si elle répond, puis revient ici
 let doigt=0;addEventListener('pointerdown',()=>doigt=1);
@@ -447,13 +454,21 @@ if(cls=='iris')s.style.cssText=irisCss(on?cur:[110,108,140]);else{s.style.backgr
 const bd=el('i','badge');bd.innerHTML=svg('pipette');s.appendChild(bd);l.appendChild(s);l.appendChild(el('small','',T.custom));
 const i=document.createElement('input');i.type='color';i.value=hex(cur);i.onchange=()=>cb(rgb(i.value));l.appendChild(i);box.appendChild(l)}
 const LIDS=[[255,255,255],[240,220,190],[205,182,167],[176,116,66],[96,60,38],[128,128,132],[22,20,22],[240,150,170]];
+// icône sur l'écran d'accueil : étapes selon le téléphone, et la bonne adresse à ouvrir d'abord ; cachée si l'appli est déjà ouverte par son icône
+let hsOs=-1;function hsDraw(){const seul=navigator.standalone||matchMedia('(display-mode: standalone)').matches;$('hs').style.display=seul?'none':'';if(seul)return;
+const u=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(u)||/Mac/.test(u)&&navigator.maxTouchPoints>1,and=/Android/.test(u);if(hsOs<0)hsOs=and||!ios?1:0;
+const r=S.reseau||{},h=location.hostname,n=S.hote_local+'.local',a=h!=n&&r.connecte?T.hsIp+`<a href="http://${n}">http://${n}</a>`:h!=n?tx(T.hsPa):'';
+$('hsPre').innerHTML=(ios||and?'':T.hsPc+(a?'<br>':''))+a;
+document.querySelectorAll('#hsOs button').forEach((b,i)=>{b.classList.toggle('on',i==hsOs);b.onclick=()=>{hsOs=i;hsDraw()}});
+$('hsSteps').innerHTML=(hsOs?T.hsAnd:T.hsIos).map(x=>`<li>${x.replace('{s}',svg('share'))}</li>`).join('');$('hsNote').innerHTML=hsOs?T.hsNoteA:T.hsNoteI}
+let hsK='';function hsMaj(){const k=S.hote_local+S.reseau.connecte;if(k!=hsK){hsK=k;hsDraw()}}   // redessinée seulement si l'adresse change
 function fill(e){e.style.setProperty('--p',(e.value-e.min)*100/(e.max-e.min)+'%')}
 // choix de la créature : une tête par créature, prise en compte à l'enregistrement
 let pick='';function creas(){const box=$('crea');box.innerHTML='';(S.creatures||[]).forEach(k=>{const b=el('button',k==pick?'on':'');
 b.innerHTML=`<img src="/${k}.webp" alt=""><span>${T.crs[k]||k}</span>`;b.onclick=()=>{pick=k;creas()};box.appendChild(b)});box.style.display=(S.creatures||[]).length<2?'none':''}
 function draw(){
 if(!K.cr){K.cr=1;const c=S.creature||'renne';document.body.classList.add(c);CR=[S.nom,S.nom];pick=c;creas();
-$('nomIn').value=S.nom;logo();$('name').textContent=S.nom;document.title=S.nom;
+$('nomIn').value=S.nom;logo();$('name').textContent=S.nom;document.title=S.nom;document.querySelectorAll('meta[name$="-title"],meta[name=application-name]').forEach(m=>m.content=S.nom);
 $('whoSub').textContent=(T.crs[c]||c)+' · '+S.nom;$('langSub').textContent=FR?'Français':'English';
 $('netNote').textContent=tx(T.netNote);$('batHint').textContent=tx(T.batHint)}
 const y=S.yeux,yc=[y.color.r,y.color.g,y.color.b],yOn=y.state=='ON';

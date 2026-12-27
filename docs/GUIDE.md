@@ -143,6 +143,14 @@ Good to know:
 - The code is asked again if you clear the browser data, switch browsers, or browse privately.
 - The app has two addresses: the `.local` name and the IP address. Since 1.11.1, a phone recognised on one is recognised on the other too: the page reloads once by itself, this is normal.
 
+### The app on your home screen
+
+Nothing to install from an app store: the app can be added to the home screen with its own icon. On your home WiFi, first open **http://\<name\>.local**: this address never changes.
+- **iPhone, iPad** (Safari): **Share** (sometimes behind the **···** button), **Add to Home Screen**, then **Add**. The first time, the icon may ask for the code once more.
+- **Android** (Chrome): **⋮** menu, **Add to Home screen**, then **Create shortcut** if Chrome offers it.
+
+The same steps are in the app, Settings tab, **Home screen icon** (1.11.2 and later).
+
 ### Updates
 
 Settings tab, **Update**: the app looks for the latest version and installs it, and the eyes show the progress. Home WiFi is needed. Your settings are kept.

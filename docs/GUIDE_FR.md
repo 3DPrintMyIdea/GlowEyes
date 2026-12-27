@@ -143,6 +143,14 @@ Bon à savoir :
 - Le code est redemandé si vous effacez les données du navigateur, si vous changez de navigateur ou en navigation privée.
 - L'appli a deux adresses : le nom en `.local` et l'adresse IP. Depuis la 1.11.1, un téléphone reconnu sur l'une l'est aussi sur l'autre : la page se recharge une fois toute seule, c'est normal.
 
+### L'appli sur l'écran d'accueil
+
+Rien à installer depuis un magasin d'applications : l'appli s'ajoute à l'écran d'accueil avec son icône. Sur le WiFi de la maison, ouvrez d'abord **http://\<nom\>.local** : cette adresse ne change jamais.
+- **iPhone, iPad** (Safari) : **Partager** (parfois derrière le bouton **···**), **Sur l'écran d'accueil**, puis **Ajouter**. Au premier lancement, l'icône peut redemander le code une fois.
+- **Android** (Chrome) : menu **⋮**, **Ajouter à l'écran d'accueil**, puis **Créer un raccourci** si Chrome le propose.
+
+Les mêmes étapes sont dans l'appli, onglet Réglages, **Sur l'écran d'accueil** (1.11.2 et plus).
+
 ### Les mises à jour
 
 Onglet Réglages, **Mise à jour** : l'appli cherche la dernière version et l'installe, et les yeux affichent l'avancement. Le WiFi de la maison est nécessaire. Vos réglages sont gardés.
