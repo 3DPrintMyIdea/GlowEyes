@@ -32,7 +32,8 @@ void remplirYeux(JsonObject d) {
   d["effect"] = teinteIdx >= 0 ? TEINTE_NOM[teinteIdx] : teinteIdx == TEINTE_ARC ? "arc-en-ciel" : "personnalisée";
 }
 
-// animation : {"caractere": 0..2 ou "calme" | "normal" | "vif", "style": 0..2 ou "réaliste" | "manga" | "chibi", "ecran": "auto" | "rond" | "carre"}
+// animation : {"caractere": 0..2 ou "calme" | "normal" | "vif", "style": 0..2 ou "réaliste" | "manga" | "chibi", "ecran": "auto" | "rond" | "carre",
+//              "paupiere": {"r":..,"g":..,"b":..} ou "origine"}
 void etatAnim();
 void commandeAnim(JsonVariantConst d) {
   if (d["caractere"].is<int>()) choisirCaractere(d["caractere"].as<int>());
@@ -41,6 +42,8 @@ void commandeAnim(JsonVariantConst d) {
   if (d["style"].is<int>()) A.style = constrain(d["style"].as<int>(), 0, NB_STYLES - 1);
   else if (d["style"].is<const char*>()) for (int i = 0; i < NB_STYLES; i++) if (strcmp(d["style"], STYLES[i]) == 0) A.style = i;
   if (d["ecran"].is<const char*>()) { const char* e = d["ecran"]; choisirEcran(!strcmp(e, "carre") ? ECRAN_CARRE : !strcmp(e, "rond") ? ECRAN_ROND : ECRAN_AUTO); }
+  if (d["paupiere"].is<JsonObjectConst>()) { const uint8_t c[3] = {d["paupiere"]["r"], d["paupiere"]["g"], d["paupiere"]["b"]}; choisirPaupiere(c); }
+  else if (d["paupiere"].is<const char*>()) choisirPaupiere(nullptr);
   R2.prochain = 0;                                                      // nouveau regard tout de suite
   sauver(); etatAnim();
 }
@@ -48,6 +51,8 @@ void commandeAnim(JsonVariantConst d) {
 void remplirAnim(JsonObject d) {
   d["caractere"] = A.caractere; d["caractere_nom"] = CARACTERES[A.caractere].nom; d["style"] = A.style; d["style_nom"] = STYLES[A.style];
   d["ecran"] = ecranCarre() ? "carre" : "rond"; d["ecran_auto"] = modeleEcran == ECRAN_AUTO;
+  uint8_t c[3]; couleurPaupiere(c); d["paupiere"]["r"] = c[0]; d["paupiere"]["g"] = c[1]; d["paupiere"]["b"] = c[2]; d["paupiere_origine"] = !paupChoisie;
+  for (int i = 0; i < 3; i++) d["paupiere_creature"][i] = cre().paup[i];
 }
 
 void remplirNez(JsonObject d) {

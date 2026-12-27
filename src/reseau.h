@@ -211,9 +211,10 @@ static void recu(char* sujet, byte* data, unsigned int n) {
   else if (s.endsWith("/nez/set")) commandeNez(d.as<JsonVariantConst>());
 }
 
+#define MQTT_ATTENTE_MS 600                              // un serveur de la maison répond en quelques ms
 static void annoncerTout();
 static void connecterMQTT() {
-  wifiClient.patient = true;
+  wifiClient.patient = true; wifiClient.setConnectionTimeout(MQTT_ATTENTE_MS);
   const bool ok = mqtt.connect(("gloweyes-" + ID).c_str(), W.util.c_str(), W.mqmdp.c_str(), (BASE + "/dispo").c_str(), 0, true, "offline");
   wifiClient.patient = false;
   if (!ok) {
@@ -403,7 +404,10 @@ void reseauBoucle() {
     Serial.printf("WiFi maison : %s, canal %d, %d dBm\n", WiFi.localIP().toString().c_str(), (int)WiFi.channel(), (int)WiFi.RSSI());
   }
   ArduinoOTA.handle();
-  if (W.hote.length() && !mqtt.connected() && (tEssai == 0 || millis() - tEssai > 30000)) { tEssai = millis(); connecterMQTT(); }
+  // Serveur éteint : chaque essai arrête les yeux jusqu'à la limite (MQTT_ATTENTE_MS). Toutes les 30 s, puis toutes les 2 min après 4 échecs.
+  static uint8_t echecs = 0;
+  if (mqtt.connected()) echecs = 0;
+  else if (W.hote.length() && (tEssai == 0 || millis() - tEssai > (echecs < 4 ? 30000u : 120000u))) { tEssai = millis(); connecterMQTT(); if (!mqtt.connected() && echecs < 4) echecs++; }
   mqtt.loop();
   repriseHABoucle();
 }

@@ -205,28 +205,43 @@ String nomReseau() {                                                   // « Mon
   return s.length() ? s : String(NOM_RESEAU);
 }
 
-void preparerStyle2() {
-  for (int x = 0; x < 240; x++) { float dx = x + 0.5f - 120; PROF4[x] = lroundf(4 * (RB - sqrtf(RB * RB - dx * dx))); }
-  const Creature& cr = cre();
-  const float P[3] = {(float)cr.paup[0], (float)cr.paup[1], (float)cr.paup[2]}, PB[3] = {(float)cr.bord[0], (float)cr.bord[1], (float)cr.bord[2]};
+// Couleur des paupières : celle de la créature (la peau autour de l'œil), ou au choix de l'appli pour aller avec le filament.
+// Bord et ombrage suivent dans les mêmes proportions ; un trait de paupière dessiné (cre().trait) garde sa couleur.
+uint8_t paupPerso[3] = {0, 0, 0}; bool paupChoisie = false;
+void couleurPaupiere(uint8_t* c) { memcpy(c, paupChoisie ? paupPerso : cre().paup, 3); }
+static void preparerPaupieres() {
+  const Creature& cr = cre(); uint8_t c[3]; couleurPaupiere(c);
+  float P[3], PB[3], BB[3];
+  for (int i = 0; i < 3; i++) {
+    const float k = paupChoisie ? c[i] / max(1.f, (float)cr.paup[i]) : 1;
+    P[i] = c[i]; BB[i] = min(255.f, cr.bas[i] * k); PB[i] = cr.trait > 0 ? cr.bord[i] : min(255.f, cr.bord[i] * k);
+  }
   for (int q = 0; q < LID_N; q++) {
     float dd = (q - 4) / 4.f;
     LID_A[q] = lroundf(255 * lisse((dd + 0.8f) / 1.6f));
     float k = lisse((dd - cr.trait) / cr.fondu), kb = lisse(dd / 7.f), f = 1 - cr.assombri * lisse((dd - 7) / 30.f);
     LID_R[q] = lroundf((PB[0] + (P[0] - PB[0]) * k) * f); LID_G[q] = lroundf((PB[1] + (P[1] - PB[1]) * k) * f);
     LID_B[q] = lroundf((PB[2] + (P[2] - PB[2]) * k) * f);
-    const float BB[3] = {(float)cr.bas[0], (float)cr.bas[1], (float)cr.bas[2]};
     LIB_R[q] = lroundf((BB[0] + (P[0] - BB[0]) * kb) * f); LIB_G[q] = lroundf((BB[1] + (P[1] - BB[1]) * kb) * f);
     LIB_B[q] = lroundf((BB[2] + (P[2] - BB[2]) * kb) * f);
     LIB_PK[q] = pk(LIB_R[q], LIB_G[q], LIB_B[q]);
   }
+  for (int q = 0; q < LID_N; q++) { LID_PK[q] = pk(LID_R[q], LID_G[q], LID_B[q]); LID_AA[q] = LID_A[q] + (LID_A[q] >> 7); }
+}
+void choisirPaupiere(const uint8_t* c) {                              // nullptr : couleur d'origine de la créature
+  paupChoisie = c != nullptr; if (c) memcpy(paupPerso, c, 3); preparerPaupieres();
+}
+
+void preparerStyle2() {
+  for (int x = 0; x < 240; x++) { float dx = x + 0.5f - 120; PROF4[x] = lroundf(4 * (RB - sqrtf(RB * RB - dx * dx))); }
+  const Creature& cr = cre();
+  preparerPaupieres();
   for (int q = 0; q < 92; q++) OMBRE[q] = lroundf(255 * (cr.ombre + (1 - cr.ombre) * lisse(q / 4.f / 22.f)));
   for (int q = 0; q < 80; q++) { float u = (q / 4.f - 4 - 2) / 4.f; ANNEAU[q] = lroundf(255 * (1 - 0.22f * expf(-u * u))); }
   for (int k = 0; k < (int)sizeof(ANN_F); k++) {
     int q = constrain((int)lroundf((sqrtf((float)(ANN_IN + 4 * k + 2)) * 0.5f - (TX_R - 4)) * 4), 0, 79);
     ANN_F[k] = ANNEAU[q];
   }
-  for (int q = 0; q < LID_N; q++) { LID_PK[q] = pk(LID_R[q], LID_G[q], LID_B[q]); LID_AA[q] = LID_A[q] + (LID_A[q] >> 7); }
   for (int y = 0; y < 240; y++) {                // écran rond : on ne calcule pas les coins (rayon 121, un peu de marge)
     const float dy = y + 0.5f - 120, w = 121.f * 121.f - dy * dy;
     const int dx = w > 0 ? (int)ceilf(sqrtf(w)) : 0;
@@ -466,48 +481,53 @@ void dessinerRealiste(float t, int sens, LGFX_Device* ecran, float haut, float b
   envoyerImage(sens, ecran, lesDeux, bandeRealiste);
 }
 // Second cœur : les deux cœurs piochent les lignes de la bande au fur et à mesure (celui qui porte le WiFi est souvent interrompu).
-struct Travail { uint16_t* buf; int oy, fin, xa, larg; };
+typedef void (*CalculBande)(uint16_t* buf, int oy, int fin, int xa, int larg);
+static void IRAM_ATTR bandeRealiste2(uint16_t* buf, int oy, int fin, int xa, int larg) { calculerBande(buf, oy, fin, cadreR, xa, larg); }
+struct Travail { CalculBande calc; uint16_t* buf; int oy, fin, xa, larg; };
 static Travail travail; static TaskHandle_t aide = nullptr; static SemaphoreHandle_t aideFinie = nullptr;
 #include <atomic>
 static std::atomic<int> ligneSuivante{0}; static uint32_t lignesAide = 0, lignesTout = 0;
 static int IRAM_ATTR piocher() {
   int n = 0;
   for (int y; (y = ligneSuivante.fetch_add(2, std::memory_order_relaxed)) < travail.fin; n += 2)
-    calculerBande(travail.buf + (y - travail.oy) * travail.larg, y, min(y + 2, travail.fin), cadreR, travail.xa, travail.larg);
+    travail.calc(travail.buf + (y - travail.oy) * travail.larg, y, min(y + 2, travail.fin), travail.xa, travail.larg);
   return n;
 }
 #if SOC_CPU_CORES_NUM > 1
 static void tacheAide(void*) { for (;;) { ulTaskNotifyTake(pdTRUE, portMAX_DELAY); lignesAide += piocher(); xSemaphoreGive(aideFinie); } }
-static void bandeADeux(uint16_t* buf, int oy, int fin, int xa, int larg) {
+static void bandeADeux(CalculBande calc, uint16_t* buf, int oy, int fin, int xa, int larg) {
   if (!aide) { aideFinie = xSemaphoreCreateBinary(); xTaskCreatePinnedToCore(tacheAide, "yeux", 3072, nullptr, 1, &aide, 0); }
-  travail = {buf, oy, fin, xa, larg}; ligneSuivante = oy; lignesTout += fin - oy;
+  travail = {calc, buf, oy, fin, xa, larg}; ligneSuivante = oy; lignesTout += fin - oy;
   if (aide) xTaskNotifyGive(aide);
   piocher();
   if (aide) xSemaphoreTake(aideFinie, portMAX_DELAY);
 }
 #else
-static void bandeADeux(uint16_t* buf, int oy, int fin, int xa, int larg) { calculerBande(buf, oy, fin, cadreR, xa, larg); }   // C3 : un seul cœur
+static void bandeADeux(CalculBande calc, uint16_t* buf, int oy, int fin, int xa, int larg) { calc(buf, oy, fin, xa, larg); }   // C3 : un seul cœur
 #endif
 // Deux images différentes (regard de côté, clin d'œil) : bandes fines, sans les coins invisibles de l'écran rond, et une bande se calcule
 // toujours pendant que la précédente part. La toute dernière part encore pendant le reste de la boucle (finCommun l'attend).
-void dessinerDeux(float t, float hautG, float basG, float hautD, float basD) {
+template <typename F> static void deuxImages(CalculBande calc, F preparer) {   // preparer(k) : réglages de l'œil k
   static int iT = 0;
   if (modeCommun) communFin();
   const int H = min(24, BANDE / 2); uint32_t t0 = micros();
   for (int k = 0; k < 2; k++) {
     LGFX_Device* e = k == 0 ? (LGFX_Device*)&ecranG : (LGFX_Device*)&ecranD;
-    preparerCadre(cadreR, t, k == 0 ? SENS_G : sensD(), k == 0 ? hautG : hautD, k == 0 ? basG : basD);
+    preparer(k);
     for (int oy = 0; oy < 240; oy += H) {
       const int fin = min(240, oy + H); int xa = 240, xb = 0;
       for (int y = oy; y < fin; y++) { xa = min<int>(xa, XA[y]); xb = max<int>(xb, XB[y]); }
       uint16_t* buf = tampon(iT); iT ^= 1;
-      bandeADeux(buf, oy, fin, xa, xb - xa);
+      bandeADeux(calc, buf, oy, fin, xa, xb - xa);
       const uint32_t t1 = micros(); usCalc += t1 - t0;
       finCommun();
       e->startWrite(); e->pushImageDMA(xa, oy, xb - xa, fin - oy, (const lgfx::swap565_t*)buf); dmaRestant = e;
       t0 = micros(); usEnvoi += t0 - t1;
     }
   }
+}
+void dessinerDeux(float t, float hautG, float basG, float hautD, float basD) {
+  deuxImages(bandeRealiste2, [&](int k) { preparerCadre(cadreR, t, k == 0 ? SENS_G : sensD(), k == 0 ? hautG : hautD, k == 0 ? basG : basD); });
 }
 
 #include "kawaii.h"        // styles « manga » et « chibi »
@@ -605,6 +625,7 @@ void sauver() {
   prefs.putBool("yeux", E.yeuxOn);
   prefs.putUChar("carac", A.caractere); prefs.putUChar("style", A.style);
   prefs.putUChar("ecran", modeleEcran);
+  if (paupChoisie) prefs.putBytes("paup", paupPerso, 3); else if (prefs.isKey("paup")) prefs.remove("paup");
   if (cre().nez) {
     prefs.putBool("nez", N.on); prefs.putUChar("nez_e", N.effet); prefs.putUChar("nez_l", N.lum);
     uint8_t c[3] = {N.r, N.g, N.b}; prefs.putBytes("nez_c", c, 3);
@@ -627,6 +648,7 @@ void charger() {
   reseauCharger(); programmeCharger();
   langue = prefs.getUChar("langue", 0) % 3;
   choisirCaractere(prefs.getUChar("carac", CARACTERE)); A.style = prefs.getUChar("style", STYLE_YEUX) % NB_STYLES;
+  paupChoisie = prefs.isKey("paup") && prefs.getBytes("paup", paupPerso, 3) == 3;
   if (!prefs.isKey("teinte")) return;                                  // premier démarrage : valeurs de config.h
   teinteIdx = prefs.getChar("teinte", TEINTE_YEUX); prefs.getBytes("perso", teintePerso, 3);
   E.lum = prefs.getUChar("lum", LUMINOSITE); E.yeuxOn = prefs.getBool("yeux", true);
@@ -687,6 +709,9 @@ void ecranTest() {
 }
 
 void setup() {
+#if ARDUINO_USB_CDC_ON_BOOT
+  Serial.setTxBufferSize(1024); Serial.setTxTimeoutMs(0);              // branché à un PC qui ne lit pas le journal : ne jamais attendre (2 s par ligne, yeux figés)
+#endif
   Serial.begin(115200);
   gpio_hold_dis((gpio_num_t)PIN_BL);
   randomSeed(esp_random());

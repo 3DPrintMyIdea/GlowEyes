@@ -110,10 +110,10 @@ Pendant 4 secondes, chaque écran affiche une **flèche verte** et une lettre, *
 
 Chaque appareil a son propre WiFi : un nom comme **GlowEyes-7F3A** et un mot de passe créé au hasard au premier démarrage.
 
-1. Au premier démarrage, l'œil gauche affiche un **QR code** : visez-le avec l'appareil photo du téléphone et acceptez la connexion. L'œil droit affiche le nom du WiFi et le mot de passe en clair.
-2. Selon le téléphone, l'appli s'ouvre toute seule. Sinon, un **second QR code** apparaît juste après la connexion, à tout moment et quelle que soit la façon de rejoindre le WiFi : visez-le pour l'ouvrir, ou allez sur **http://192.168.4.1**.
+1. Au premier démarrage, l'œil gauche affiche un **QR code** (écran **bleu**, « 1. Le WiFi ») : visez-le avec l'appareil photo du téléphone et acceptez la connexion. L'œil droit affiche le nom du WiFi et le mot de passe en clair.
+2. Une coche **verte** confirme la connexion. Selon le téléphone, l'appli s'ouvre toute seule. Sinon, un **second QR code** (écran **orange**, « 2. L'appli ») apparaît juste après la connexion, à tout moment et quelle que soit la façon de rejoindre le WiFi : visez-le pour l'ouvrir, ou allez sur **http://192.168.4.1**.
 
-Les yeux s'animent dès que l'appli est ouverte, ou au bout de 3 minutes si aucun téléphone ne se connecte. Tant qu'aucun téléphone ne s'est connecté, le QR code revient à chaque démarrage.
+Autour de chaque écran, un anneau se vide : c'est le temps restant avant le retour des yeux. Les yeux s'animent dès que l'appli est ouverte, ou au bout de 3 minutes si aucun téléphone ne se connecte. Tant qu'aucun téléphone ne s'est connecté, le QR code revient à chaque démarrage.
 
 - **Revoir le QR code** : éteignez et rallumez 3 fois de suite, en laissant allumé moins de 5 secondes à chaque fois. Il reste affiché 2 minutes.
 - **WiFi de la maison réglé** : à chaque démarrage, l'œil gauche affiche pendant 8 secondes un QR code qui ouvre l'appli, sans code à taper (1.11 et plus). Votre téléphone doit être sur le WiFi de la maison.
@@ -122,7 +122,7 @@ Les yeux s'animent dès que l'appli est ouverte, ou au bout de 3 minutes si aucu
 - **Réinstaller le fichier `-complete`** efface les réglages : l'appareil crée alors un nouveau mot de passe.
 
 L'appli a quatre onglets :
-- **Yeux** : allumer ou éteindre, couleur de l'iris (8 teintes, couleur libre ou **arc-en-ciel**), style (réaliste, manga ou chibi), caractère du regard (calme, normal, vif), luminosité, boutons Cligner et Clin d'œil.
+- **Yeux** : allumer ou éteindre, couleur de l'iris (8 teintes, couleur libre ou **arc-en-ciel**), style (réaliste, manga ou chibi), couleur des paupières pour l'accorder au filament autour de l'œil (1.11.1 et plus), caractère du regard (calme, normal, vif), luminosité, boutons Cligner et Clin d'œil.
 - **Nez** : couleur, luminosité et effets (fixe, pulsation, clignote, scintille, arc-en-ciel).
 - **Horaires** : jusqu'à 6 plages d'allumage automatique, avec les jours de la semaine. Vos changements s'enregistrent tout seuls.
 - **Réglages** : nom de la créature et langue, WiFi de la maison et Home Assistant, modèle d'écran, batterie externe et mises à jour. Touchez une ligne pour l'ouvrir.
@@ -133,14 +133,15 @@ Une fois le WiFi de la maison réglé, l'appli s'ouvre aussi sur **http://\<nom\
 
 **Depuis la version 1.11, l'appli est protégée** : une autre personne connectée à votre WiFi ne peut plus piloter la créature sans la voir. Chaque téléphone ou ordinateur se fait reconnaître une fois :
 1. Ouvrez l'appli : l'écran « Première visite » apparaît.
-2. Touchez **Afficher le code** : un code à 6 chiffres s'affiche sur les deux yeux, 3 chiffres en haut et 3 en bas, pendant 90 secondes. Pas besoin de débrancher quoi que ce soit.
+2. Touchez **Afficher le code** : un code à 6 chiffres s'affiche sur les deux yeux, 3 chiffres en haut et 3 en bas, pendant 90 secondes (l'anneau montre le temps restant). Pas besoin de débrancher quoi que ce soit.
 3. Tapez-le. C'est fait, le code ne sera plus demandé sur cet appareil.
 
 Bon à savoir :
 - Le téléphone qui règle le WiFi de la maison est reconnu tout seul s'il ouvre l'appli dans les 10 minutes.
 - **Vous ne voyez pas les yeux ?** Touchez « Utiliser le mot de passe » : c'est celui du WiFi de la créature, pas celui de votre box.
 - **Sur le WiFi de la créature**, aucun code n'est demandé : son mot de passe suffit. C'est le chemin de secours si un écran est en panne.
-- Le code est redemandé si vous effacez les données du navigateur, si vous changez de navigateur ou si vous passez de l'adresse `.local` à l'adresse IP.
+- Le code est redemandé si vous effacez les données du navigateur, si vous changez de navigateur ou en navigation privée.
+- L'appli a deux adresses : le nom en `.local` et l'adresse IP. Depuis la 1.11.1, un téléphone reconnu sur l'une l'est aussi sur l'autre : la page se recharge une fois toute seule, c'est normal.
 
 ### Les mises à jour
 

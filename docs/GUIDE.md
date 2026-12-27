@@ -110,10 +110,10 @@ For 4 seconds, each screen shows a **green arrow** and a letter, **L** (left eye
 
 Each device has its own WiFi: a name like **GlowEyes-7F3A** and a random password created on first start.
 
-1. On first start, the left eye shows a **QR code**: point your phone camera at it and accept the connection. The right eye shows the WiFi name and password in plain text.
-2. On some phones the app opens by itself. If not, a **second QR code** appears right after a phone connects, at any time and however it joined the WiFi: scan it to open the app, or go to **http://192.168.4.1**.
+1. On first start, the left eye shows a **QR code** (**blue** screen, "1. WiFi"): point your phone camera at it and accept the connection. The right eye shows the WiFi name and password in plain text.
+2. A **green** tick confirms the connection. On some phones the app opens by itself. If not, a **second QR code** (**orange** screen, "2. The app") appears right after a phone connects, at any time and however it joined the WiFi: scan it to open the app, or go to **http://192.168.4.1**.
 
-The eyes come alive as soon as the app is open, or after 3 minutes if no phone connects. Until a phone has connected once, the QR code comes back at every start.
+A ring empties around each screen: it is the time left before the eyes come back. The eyes come alive as soon as the app is open, or after 3 minutes if no phone connects. Until a phone has connected once, the QR code comes back at every start.
 
 - **To see the QR code again**: switch off and on 3 times in a row, leaving it on for less than 5 seconds each time. It stays on screen for 2 minutes.
 - **Once the home WiFi is set**: at every start, the left eye shows a QR code that opens the app, for 8 seconds, with no code to type (1.11 and later). Your phone must be on the home WiFi.
@@ -122,7 +122,7 @@ The eyes come alive as soon as the app is open, or after 3 minutes if no phone c
 - **Reinstalling the `-complete` file** erases the settings, so the device creates a new password.
 
 The app has four tabs:
-- **Eyes**: on/off, iris colour (8 colours, any custom colour or **rainbow**), style (realistic, manga or chibi), mood (calm, normal, lively), brightness, Blink and Wink buttons.
+- **Eyes**: on/off, iris colour (8 colours, any custom colour or **rainbow**), style (realistic, manga or chibi), eyelid colour to match the filament around the eye (1.11.1 and later), mood (calm, normal, lively), brightness, Blink and Wink buttons.
 - **Nose**: colour, brightness and effects (steady, pulse, blink, flicker, rainbow).
 - **Schedule**: up to 6 automatic on/off time slots, with week days. Changes are saved by themselves.
 - **Settings**: creature name and language, home WiFi and Home Assistant, screen model, power bank and updates. Tap a line to open it.
@@ -133,14 +133,15 @@ Once the home WiFi is set, the app also opens at **http://\<name\>.local** (for 
 
 **Since version 1.11 the app is protected**: someone else on your WiFi can no longer control the creature without seeing it. Each phone or computer gets recognised once:
 1. Open the app: the "First visit" screen appears.
-2. Tap **Show the code**: a 6-digit code shows on both eyes, 3 digits on top and 3 below, for 90 seconds. Nothing to unplug.
+2. Tap **Show the code**: a 6-digit code shows on both eyes, 3 digits on top and 3 below, for 90 seconds (the ring shows the time left). Nothing to unplug.
 3. Type it. That's it, this device won't be asked again.
 
 Good to know:
 - The phone used to set the home WiFi is recognised by itself if it opens the app within 10 minutes.
 - **Can't see the eyes?** Tap "Use the password": it is the one of the creature's own WiFi, not of your home WiFi.
 - **On the creature's own WiFi**, no code is needed: its password is enough. This is the way in if a screen is broken.
-- The code is asked again if you clear the browser data, switch browsers, or go from the `.local` address to the IP address.
+- The code is asked again if you clear the browser data, switch browsers, or browse privately.
+- The app has two addresses: the `.local` name and the IP address. Since 1.11.1, a phone recognised on one is recognised on the other too: the page reloads once by itself, this is normal.
 
 ### Updates
 

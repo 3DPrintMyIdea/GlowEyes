@@ -8,6 +8,8 @@
 //     - en visant le QR code affiché sur l'œil à l'allumage (code provisoire, change à chaque allumage) ;
 //     - ou en tapant le mot de passe de l'appareil. Il ne circule jamais : l'appareil envoie un défi, le téléphone
 //       répond HMAC-SHA256(mot de passe, défi). Il reçoit alors un jeton de 128 bits, gardé dans un cookie.
+//   L'appli a deux adresses, http://nom.local et l'adresse IP, et un navigateur ne montre à l'une rien de ce que l'autre lui a donné.
+//   Une fois reconnue, la page passe donc une fois par l'autre adresse avec un laissez-passer (20 s, un seul usage), puis revient.
 //   Seules la page, ses images et /acces répondent sans jeton. Une adresse ajoutée plus tard est donc fermée d'office.
 //   Remise à zéro (/usine) : nouveau jeton, tous les téléphones sont oubliés.
 #pragma once
@@ -18,6 +20,7 @@
 #define CODE_YEUX_MS   90000UL           // durée d'affichage et de validité du code à 6 chiffres
 #define ACCUEIL_MS     600000UL          // après la mise en service, délai pour ouvrir l'appli sur le WiFi de la maison
 #define ACCUEIL_ESSAIS 3                 // allumages pendant lesquels ce délai est accordé, si l'appli n'a pas été ouverte
+#define RELAIS_MS      20000UL           // durée de vie du laissez-passer vers l'autre adresse
 #define CODE_PAUSE_MS  15000UL           // entre deux demandes de code
 #define ECHECS_LIBRES  5                 // ensuite : un essai toutes les 10 s
 #define ATTENTE_ESSAI  10000UL
@@ -28,6 +31,7 @@ static struct {
   uint8_t secret[32];                    // signe les défis, change à chaque démarrage
   uint32_t tCode = 0, tCodeYeux = 0, tDemande = 0, dernierDefi = 0, tEchec = 0;
   int echecs = 0, essaisCode = 0;
+  String relais, retour; uint32_t tRelais = 0;   // laissez-passer vers l'autre adresse, et adresse où revenir
   bool accueil = false;                  // le téléphone de la mise en service est attendu
   bool envoiPermis = false;              // envoi de firmware en cours : vérifié avant le premier octet
 } G;
@@ -78,6 +82,7 @@ String gardeCodeYeux() {                                 // code à 6 chiffres, 
   return G.codeYeux;
 }
 bool gardeCodeAttendu() { return G.codeYeux.length() && millis() - G.tCodeYeux < CODE_YEUX_MS; }   // faux : servi, épuisé ou périmé
+uint32_t gardeCodeReste() { const uint32_t m = millis() - G.tCodeYeux; return m < CODE_YEUX_MS ? CODE_YEUX_MS - m : 0; }   // décompte sur les yeux
 void gardeCodeOublier() { G.codeYeux = ""; }
 
 static String nouveauDefi() {
@@ -129,7 +134,7 @@ static bool envoiAutorise(WebServer& s) {
 }
 
 static bool ouvertATous(const String& u) {
-  for (const char* p : {"/", "/acces", "/acces/code", "/acces/accueil", "/icone.png", "/icone.svg", "/logo.svg", "/renne.webp"}) if (u == p) return true;
+  for (const char* p : {"/", "/acces", "/acces/code", "/acces/accueil", "/acces/relais", "/icone.png", "/icone.svg", "/logo.svg", "/renne.webp"}) if (u == p) return true;
   return false;
 }
 
@@ -162,6 +167,22 @@ static void gardeInstaller(WebServer& s) {
       G.tDemande = millis() | 1; accesDemanderCode();
     }
     srv.send(204);
+  });
+  s.on("/relais", HTTP_POST, [] {                         // appli reconnue : laissez-passer pour l'autre adresse
+    if (!reseauConnecte() || parWifiAppareil(srv)) { srv.send(204); return; }
+    G.relais = mdpHasard(true); G.tRelais = millis(); G.retour = srv.hostHeader();
+    srv.sendHeader("Cache-Control", "no-store"); srv.send(200, "text/plain", G.relais);
+  });
+  s.on("/acces/relais", HTTP_GET, [] {
+    srv.sendHeader("Cache-Control", "no-store");
+    if (!srv.hasArg("c")) {                               // « es-tu joignable, et bien le même appareil ? » : lisible seulement depuis nos deux adresses
+      const String o = srv.header("Origin");
+      if (o.equalsIgnoreCase("http://" + nomReseau() + ".local") || o == "http://" + WiFi.localIP().toString()) srv.sendHeader("Access-Control-Allow-Origin", o);
+      srv.send(200, "text/plain", "OK"); return;
+    }
+    if (millis() - G.tRelais < RELAIS_MS && pareil(srv.arg("c"), G.relais)) envoyerJeton(srv);
+    G.relais = "";
+    srv.sendHeader("Location", G.retour.length() ? "http://" + G.retour + "/" : String("/")); srv.send(302);
   });
   s.on("/acces", HTTP_POST, [] {
     JsonDocument d;

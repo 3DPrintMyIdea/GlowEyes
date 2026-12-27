@@ -188,6 +188,8 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin:18px 0 4px}foote
 <div class="grid" id="tints"></div>
 <div class="lbl"><span data-t="styleL"></span></div>
 <div class="styles" id="styles"></div>
+<div class="lbl"><span data-t="lids"></span><b id="lidName"></b></div>
+<div class="grid" id="lids"></div>
 <div class="lbl"><span data-t="mood"></span></div>
 <div class="seg" id="moods"></div>
 </div></div>
@@ -285,7 +287,7 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin:18px 0 4px}foote
 <script>
 const FR=(localStorage.getItem('lang')||navigator.language||'').startsWith('fr');
 const T=FR?{eyes:'Yeux',nose:'Nez',color:'Couleur',bright:'Luminosité',blink:'Cligner',wink:"Clin d'œil",effect:'Effet',custom:'Perso',rainbow:'Arc-en-ciel',
-mood:'Caractère',styleL:'Style',stl:{'réaliste':'Réaliste',manga:'Manga',chibi:'Chibi'},who:'Créature et nom',grpMe:'Mon GlowEyes',grpNet:'Connexion',grpHw:'Matériel et mise à jour',nomL:'Nom (et WiFi)',wifi:'WiFi de la maison',
+lids:'Paupières',lidN:['D\'origine','Blanc','Crème','Beige','Caramel','Brun','Gris','Noir','Rose'],mood:'Caractère',styleL:'Style',stl:{'réaliste':'Réaliste',manga:'Manga',chibi:'Chibi'},who:'Créature et nom',grpMe:'Mon GlowEyes',grpNet:'Connexion',grpHw:'Matériel et mise à jour',nomL:'Nom (et WiFi)',wifi:'WiFi de la maison',
 crs:{renne:'Renne'},on:'Connecté',off:'Hors ligne',lit:'Allumés',unlit:'Éteints',litN:'Allumé',unlitN:'Éteint',
 tabs:['Yeux','Nez','Horaires','Réglages'],prog:"Heures d'allumage",progOn:"Allumé pendant les plages ci-dessous, éteint en dehors. Entre deux, tu peux toujours l'allumer ou l'éteindre à la main.",
 nowOn:'En ce moment : dans une plage, allumé',nowOff:'En ce moment : hors plage, éteint',progOff:"Programmation coupée : allumage et extinction à la main seulement.",progNone:'Aucune plage : ajoute-en une pour programmer.',add:'Ajouter',tz:'Fuseau horaire',
@@ -303,7 +305,7 @@ batExt:'Sur batterie externe',batHint:'Garde {c} toujours éveillé, sinon la ba
 lk:'Première visite',lkQr:"Un code à 6 chiffres va s'afficher sur les yeux. À faire une seule fois par téléphone ou ordinateur.",lkType:'Tape le code affiché sur les yeux.',lkShow:'Afficher le code',lkNew:'Afficher un nouveau code',lkCode:'Code incorrect',lkAlt:'Utiliser le mot de passe',lkP:'Mot de passe du WiFi {w}',lkGo:'Ouvrir',lkNo:"C'est le WiFi créé par l'appareil, pas celui de ta box. Mot de passe perdu ? Allume-le 3 fois de suite, en moins de 5 secondes à chaque fois : il s'affiche sur l'œil.",lkBad:'Mot de passe incorrect',lkOld:'QR code expiré : affiche le code',lkWait:'Attends un peu, puis réessaie',
 moods:{calme:'Calme',normal:'Normal',vif:'Vif'}}
 :{eyes:'Eyes',nose:'Nose',color:'Colour',bright:'Brightness',blink:'Blink',wink:'Wink',effect:'Effect',custom:'Custom',rainbow:'Rainbow',
-mood:'Mood',styleL:'Style',stl:{'réaliste':'Realistic',manga:'Manga',chibi:'Chibi'},who:'Creature and name',grpMe:'My GlowEyes',grpNet:'Connection',grpHw:'Hardware and updates',nomL:'Name (and WiFi)',wifi:'Home WiFi',
+lids:'Eyelids',lidN:['Original','White','Cream','Beige','Caramel','Brown','Grey','Black','Pink'],mood:'Mood',styleL:'Style',stl:{'réaliste':'Realistic',manga:'Manga',chibi:'Chibi'},who:'Creature and name',grpMe:'My GlowEyes',grpNet:'Connection',grpHw:'Hardware and updates',nomL:'Name (and WiFi)',wifi:'Home WiFi',
 crs:{renne:'Reindeer'},on:'Connected',off:'Offline',lit:'On',unlit:'Off',litN:'On',unlitN:'Off',
 tabs:['Eyes','Nose','Schedule','Settings'],prog:'On hours',progOn:'On during the time slots below, off the rest of the time. In between, you can still switch it on or off by hand.',
 nowOn:'Right now: inside a slot, on',nowOff:'Right now: outside the slots, off',progOff:'Schedule off: switched on and off by hand only.',progNone:'No time slot yet: add one to set a schedule.',add:'Add',tz:'Time zone',
@@ -388,8 +390,15 @@ async function api(u,o){let r=await fetch(u,o);if(r.status==401&&(await fetch('/
 async function post(p,o){busy++;haptic();try{const r=await api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:o?JSON.stringify(o):''});
 if(r.status==200&&(r.headers.get('Content-Type')||'').includes('json')){S=await r.json();draw()}}catch(e){if(e!=401)toast(T.off,1)}busy--}
 function syncLang(){const l=FR?'fr':'en';if(S.langue!==l){S.langue=l;fetch('/langue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({l})}).catch(()=>{})}}
-async function load(){if(busy||document.body.classList.contains('lock'))return;try{const r=await api('/etat',{cache:'no-store'});S=await r.json();document.body.classList.remove('wait','offline');draw();syncClock();syncLang()}
+async function load(){if(busy||document.body.classList.contains('lock'))return;try{const r=await api('/etat',{cache:'no-store'});S=await r.json();document.body.classList.remove('wait','offline');draw();syncClock();syncLang();relais()}
 catch(e){if(e==401)return;document.body.classList.add('offline');$('status').innerHTML=`<span class="dot bad"></span>${T.off}`}}
+// reconnue sur une adresse, la page se fait connaître une fois sur l'autre (nom.local / IP), si elle répond, puis revient ici
+let doigt=0;addEventListener('pointerdown',()=>doigt=1);
+async function relais(){const r=S.reseau;if(relais.f||!r||!r.connecte)return;relais.f=1;doigt=0;const nom=S.hote_local+'.local',ici=location.hostname;
+if(ici!=r.ip&&ici!=nom||navigator.standalone||matchMedia('(display-mode: standalone)').matches)return;
+try{if(localStorage.getItem('deux')==r.ip+nom)return;const u='http://'+(ici==nom?r.ip:nom)+'/acces/relais',c=new AbortController();setTimeout(()=>c.abort(),4000);
+if(!(await fetch(u,{signal:c.signal,cache:'no-store'})).ok)return;const p=await fetch('/relais',{method:'POST'});if(p.status!=200)return;const k=await p.text();
+if(busy||doigt)return;localStorage.setItem('deux',r.ip+nom);location.replace(u+'?c='+k)}catch(e){}}
 let synced=false;
 function syncClock(){if(synced)return;synced=true;const now=Math.floor(Date.now()/1000);
 if(!S.prog.heure||Math.abs(S.prog.heure-now)>90)post('/heure',{t:now})}
@@ -437,6 +446,7 @@ function picker(box,cur,on,cls,cb){const l=el('label','tile'+(on?' on':''));cons
 if(cls=='iris')s.style.cssText=irisCss(on?cur:[110,108,140]);else{s.style.background=on?hex(cur):'#3a3858';s.style.setProperty('--g',hex(cur))}
 const bd=el('i','badge');bd.innerHTML=svg('pipette');s.appendChild(bd);l.appendChild(s);l.appendChild(el('small','',T.custom));
 const i=document.createElement('input');i.type='color';i.value=hex(cur);i.onchange=()=>cb(rgb(i.value));l.appendChild(i);box.appendChild(l)}
+const LIDS=[[255,255,255],[240,220,190],[205,182,167],[176,116,66],[96,60,38],[128,128,132],[22,20,22],[240,150,170]];
 function fill(e){e.style.setProperty('--p',(e.value-e.min)*100/(e.max-e.min)+'%')}
 // choix de la créature : une tête par créature, prise en compte à l'enregistrement
 let pick='';function creas(){const box=$('crea');box.innerHTML='';(S.creatures||[]).forEach(k=>{const b=el('button',k==pick?'on':'');
@@ -462,6 +472,11 @@ picker(tb,yc,y.effect=='personnalisée','iris',c=>post('/yeux',{color:{r:c[0],g:
 const sb=$('styles');if(K.s!==(K.s=S.anim.style)){sb.innerHTML='';
 (S.styles||[]).forEach((k,i)=>{const b=el('button',S.anim.style==i?'on':'');b.innerHTML=preview(k,i)+`<span>${T.stl[k]||k}</span>`;
 b.onclick=()=>{sb.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');post('/anim',{style:i})};sb.appendChild(b)})}
+// paupières : à la couleur du filament autour de l'œil
+const lb=$('lids'),lc=S.anim.paupiere,l=lc&&[lc.r,lc.g,lc.b];if(l&&K.l!==(K.l=hex(l)+S.anim.paupiere_origine)){lb.innerHTML='';let on=S.anim.paupiere_origine?0:-1;const P=[S.anim.paupiere_creature,...LIDS];
+if(on)LIDS.forEach((c,i)=>{if(hex(c)==hex(l))on=i+1});
+P.forEach((c,i)=>tile(lb,'','background:'+hex(c),T.lidN[i],on==i,()=>post('/anim',{paupiere:i?{r:c[0],g:c[1],b:c[2]}:'origine'})));
+picker(lb,l,on<0,'',c=>post('/anim',{paupiere:{r:c[0],g:c[1],b:c[2]}}));$('lidName').textContent=on<0?T.custom:T.lidN[on];on?document.body.style.setProperty('--skin',hex(l)):document.body.style.removeProperty('--skin')}
 const mb=$('moods'),a=S.anim;if(K.m!==(K.m=a.caractere_nom)){mb.innerHTML='';
 ['calme','normal','vif'].forEach((m,i)=>{const b=el('button',a.caractere==i?'on':'');b.innerHTML=svg(m)+T.moods[m];
 b.onclick=()=>{mb.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');post('/anim',{caractere:i})};mb.appendChild(b)})}

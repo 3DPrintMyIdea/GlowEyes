@@ -33,6 +33,8 @@ static struct {
   bool attendMaison = false, maison = false;   // QR code de l'appli sur le WiFi de la maison : attendu, affiché
   uint32_t tAffiche = 0, tConsole = 0, tTelephone = 0, tDebut = 0;
   int secondes = -1;                     // décompte affiché
+  uint16_t fond = 0;                     // couleur de l'étape affichée
+  bool okVu = false;                     // « Connecté ! » affiché entre les deux QR codes
   uint32_t recuTraite = 0, tVisite = 0, dureePage = QR_PAGE_MS;
 } X;
 static volatile uint32_t telephoneRecu = 0;              // instant où un téléphone a reçu son adresse IP : le mot de passe était bon
@@ -48,7 +50,7 @@ String nomWifi() {
   return PR.nom + "-" + s;
 }
 
-String gardeCodeYeux(); bool gardeCodeAttendu(); void gardeCodeOublier();         // garde.h : code à 6 chiffres
+String gardeCodeYeux(); bool gardeCodeAttendu(); uint32_t gardeCodeReste(); void gardeCodeOublier();         // garde.h : code à 6 chiffres
 String gardeCodeQR();                                    // garde.h : code provisoire du QR code de la maison
 
 static String mdpHasard(bool radio = false) {                              // 10 signes sur 31, sans ceux qui se confondent (0 o, 1 i l) : ≈ 49 bits
@@ -127,61 +129,116 @@ static void texteCentre(const String& s, int y, const lgfx::IFont* f, uint16_t c
   img.setTextSize(1);
 }
 
+// Une couleur par étape, pour ne pas confondre les deux QR codes : bleu = rejoindre le WiFi, vert = connecté, orange = ouvrir l'appli.
+// Le QR code lui-même reste noir sur blanc : c'est ce que les téléphones lisent le mieux.
+#define FOND_WIFI  lgfx::color565(18, 82, 196)
+#define FOND_OK    lgfx::color565(20, 132, 66)
+#define FOND_APPLI lgfx::color565(212, 76, 20)
+#define ANNEAU_IN  111                                   // anneau du décompte (rayons), hors de la marge blanche du QR code
+#define ANNEAU_OUT 118
 struct Ligne { String texte; int y; bool grande; uint16_t couleur; };
+enum Icone : uint8_t { ICONE_WIFI, ICONE_TELEPHONE };
 
-static void accesEcrans(const String& contenu, std::initializer_list<Ligne> lignes) {   // QR code sur l'œil gauche, texte sur le droit
-  if (!img.getBuffer()) return;
-  communFin();
-  ecranG.wakeup(); ecranD.wakeup();
-  QRCode q; uint8_t modules[256];                        // version 6 : 41 x 41 modules = 211 octets
-  const bool ok = qrCalculer(contenu, q, modules);
-  const int px = ok ? 160 / q.size : 0, o = ok ? (240 - q.size * px) / 2 : 0;   // tient dans le rond, même bordé par la paupière
-  for (int oy = 0; oy < 240; oy += BANDE) {
-    img.fillScreen(TFT_WHITE);
-    if (ok) for (int y = 0; y < q.size; y++) for (int x = 0; x < q.size; x++)
-      if (lgfx_qrcode_getModule(&q, x, y)) img.fillRect(o + x * px, o + y * px - oy, px, px, TFT_BLACK);
-    img.pushSprite(&ecranG, 0, oy);
+static void icone(Icone i, int y, uint16_t fond) {       // dans img, centrée en x = 120
+  if (i == ICONE_WIFI) {
+    for (int k = 0; k < 3; k++) img.fillArc(120, y + 14, 11 + 10 * k, 16 + 10 * k, 225, 315, TFT_WHITE);
+    img.fillCircle(120, y + 12, 4, TFT_WHITE);
+  } else {
+    img.fillRoundRect(107, y - 21, 26, 42, 5, TFT_WHITE); img.fillRect(110, y - 15, 20, 27, fond); img.fillCircle(120, y + 16, 2, fond);
   }
-  for (int oy = 0; oy < 240; oy += BANDE) {
-    img.fillScreen(TFT_BLACK);
-    for (const Ligne& l : lignes) {
-      if (l.grande) texteCentre(l.texte, l.y - oy, &fonts::Font4, l.couleur);
-      else texteCentre(l.texte, l.y - oy, &fonts::Font2, l.couleur);
-    }
-    img.pushSprite(&ecranD, 0, oy);
-  }
-  luminosite(max<int>(E.lum, 120));
-  X.affiche = true; X.tAffiche = millis(); X.secondes = -1;
 }
 
+static uint32_t accesTotal() {                           // durée complète de l'étape affichée
+  return X.codeVu ? 90000UL : X.maison ? QR_MAISON_MS : X.rappel ? QR_RAPPEL_MS : X.tTelephone ? X.dureePage : QR_PREMIER_MS;
+}
 static long accesReste() {                               // ms avant le retour des yeux
   const uint32_t m = millis();
+  if (X.codeVu) return (long)gardeCodeReste();
   if (X.maison) return (long)QR_MAISON_MS - (long)(m - X.tAffiche);
   if (X.rappel) return (long)QR_RAPPEL_MS - (long)(m - X.tDebut);
   if (X.tTelephone) return (long)X.dureePage - (long)(m - X.tTelephone);
   return (long)QR_PREMIER_MS - (long)(m - X.tDebut);
 }
 
-static void accesDecompte() {                            // chaque seconde, sur les deux yeux : on n'en voit souvent qu'un à la fois
-  const int s = max(0L, (accesReste() + 999) / 1000);
+// Décompte sur les deux yeux (on n'en voit souvent qu'un à la fois) : anneau qui se vide dans le sens des aiguilles, secondes en clair.
+// Même dessin dans img (oy : haut de la bande) et directement sur l'écran, chaque seconde.
+static void decompte(lgfx::LGFXBase* e, int oeil, int s, int oy, bool entier) {
+  const bool blanc = oeil == 0 && !X.codeVu;             // œil gauche : fond blanc du QR code
+  const uint16_t fond = blanc ? TFT_WHITE : X.codeVu ? TFT_BLACK : X.fond, plein = blanc || X.codeVu ? X.fond : TFT_WHITE;
+  const uint16_t vide = blanc ? lgfx::color565(222, 222, 226) : X.codeVu ? lgfx::color565(40, 40, 46) : lgfx::color565(0, 0, 0);
+  const float fait = 360.f * (1 - min(1.f, s * 1000.f / accesTotal()));
+  auto arc = [&](float a, float b, uint16_t c) {         // angles depuis midi
+    if (b <= a) return;
+    a += 270; b += 270;
+    if (a >= 360) { a -= 360; b -= 360; }
+    if (b <= 360) e->fillArc(120, 120 - oy, ANNEAU_OUT, ANNEAU_IN, a, b, c);
+    else { e->fillArc(120, 120 - oy, ANNEAU_OUT, ANNEAU_IN, a, 360, c); e->fillArc(120, 120 - oy, ANNEAU_OUT, ANNEAU_IN, 0, b - 360, c); }
+  };
+  if (entier) arc(fait, 360, plein);
+  arc(entier ? 0 : max(0.f, fait - 360000.f / accesTotal() - 1), fait, vide);
+  if (X.codeVu) return;                                  // les 6 chiffres prennent toute la place
+  char b[12]; if (s >= 60) snprintf(b, sizeof b, "%d:%02d", s / 60, s % 60); else snprintf(b, sizeof b, "%d s", s);
+  e->setFont(&fonts::Font2); e->setTextSize(1); e->setTextDatum(textdatum_t::middle_center);
+  if (blanc) { e->setTextColor(TFT_BLACK, fond); e->setTextPadding(44); e->drawString(b, 120, 208 - oy); }
+  else {
+    const String txt = String(langue == 1 ? "Les yeux dans " : langue == 2 ? "Eyes in " : "Yeux / Eyes : ") + b;
+    e->setTextColor(TFT_WHITE, fond); e->setTextPadding(132); e->drawString(txt, 120, 196 - oy);
+  }
+  e->setTextPadding(0);
+}
+static int accesSecondes() { return max(0L, (accesReste() + 999) / 1000); }
+static void accesDecompte() {
+  const int s = accesSecondes();
   if (s == X.secondes) return;
   X.secondes = s;
-  char b[12]; if (s >= 60) snprintf(b, sizeof b, "%d:%02d", s / 60, s % 60); else snprintf(b, sizeof b, "%d s", s);
-  const String txt = String(langue == 1 ? "Les yeux dans " : langue == 2 ? "Eyes in " : "Yeux / Eyes : ") + b;
-  for (int k = 0; k < 2; k++) {
-    LGFX_Device* e = progEcran(k);
-    e->setFont(&fonts::Font2); e->setTextSize(1); e->setTextDatum(textdatum_t::middle_center);
-    if (k == 0) { e->setTextColor(TFT_BLACK, TFT_WHITE); e->setTextPadding(60); e->drawString(b, 120, 214); }
-    else { e->setTextColor(TFT_YELLOW, TFT_BLACK); e->setTextPadding(180); e->drawString(txt, 120, 186); }
-    e->setTextPadding(0);
+  for (int k = 0; k < 2; k++) { LGFX_Device* e = progEcran(k); e->startWrite(); decompte(e, k, s, 0, false); e->endWrite(); }
+}
+
+static void poser(int oeil, int oy) {                    // envoie la bande dessinée dans img
+  img.pushSprite(progEcran(oeil), 0, oy);
+}
+
+static void accesEcrans(const String& contenu, uint16_t fond, Icone ic, std::initializer_list<Ligne> lignes) {   // QR code sur l'œil gauche, étape sur le droit
+  if (!img.getBuffer()) return;
+  communFin();
+  ecranG.wakeup(); ecranD.wakeup();
+  X.fond = fond; X.okVu = false; X.affiche = true; X.tAffiche = millis(); X.secondes = accesSecondes();
+  QRCode q; uint8_t modules[256];                        // version 6 : 41 x 41 modules = 211 octets
+  const bool ok = qrCalculer(contenu, q, modules);
+  const int px = ok ? 150 / q.size : 0, o = ok ? (240 - q.size * px) / 2 : 0;   // tient dans l'anneau, avec sa marge blanche
+  for (int oy = 0; oy < 240; oy += BANDE) {
+    img.fillScreen(TFT_WHITE);
+    if (ok) for (int y = 0; y < q.size; y++) for (int x = 0; x < q.size; x++)
+      if (lgfx_qrcode_getModule(&q, x, y)) img.fillRect(o + x * px, o + y * px - oy, px, px, TFT_BLACK);
+    decompte(&img, 0, X.secondes, oy, true);
+    poser(0, oy);
+  }
+  for (int oy = 0; oy < 240; oy += BANDE) {
+    img.fillScreen(fond);
+    icone(ic, 44 - oy, fond);
+    for (const Ligne& l : lignes) texteCentre(l.texte, l.y - oy, l.grande ? (const lgfx::IFont*)&fonts::Font4 : (const lgfx::IFont*)&fonts::Font2, l.couleur);
+    decompte(&img, 1, X.secondes, oy, true);
+    poser(1, oy);
+  }
+  luminosite(max<int>(E.lum, 120));
+}
+
+static void accesMontrerOk() {                           // le téléphone vient de rejoindre le WiFi : grande coche sur les deux yeux
+  if (!img.getBuffer()) return;
+  X.okVu = true;
+  for (int k = 0; k < 2; k++) for (int oy = 0; oy < 240; oy += BANDE) {
+    img.fillScreen(FOND_OK);
+    img.drawWideLine(78, 96 - oy, 108, 126 - oy, 8, TFT_WHITE); img.drawWideLine(108, 126 - oy, 164, 66 - oy, 8, TFT_WHITE);
+    texteCentre(langue == 1 ? "C'est bon !" : langue == 2 ? "Connected!" : "OK", 172 - oy, &fonts::Font4, TFT_WHITE);
+    poser(k, oy);
   }
 }
 
 static void accesMontrerWifi() {                         // étape 1 : rejoindre le WiFi
   X.etapePage = false;
-  accesEcrans(qrTexte(), {{"WiFi", 46, true, TFT_GREEN}, {nomWifi(), 82, true, TFT_WHITE},
-    {langue == 1 ? "Mot de passe" : langue == 2 ? "Password" : "Mot de passe / Password", 118, false, TFT_GREEN},
-    {X.mdp, 146, true, TFT_WHITE}});
+  accesEcrans(qrTexte(), FOND_WIFI, ICONE_WIFI, {{langue == 1 ? "1. Le WiFi" : "1. WiFi", 84, true, TFT_WHITE}, {nomWifi(), 114, true, TFT_WHITE},
+    {langue == 1 ? "Mot de passe" : langue == 2 ? "Password" : "Mot de passe / Password", 140, false, TFT_WHITE},
+    {X.mdp, 164, true, TFT_YELLOW}});
 }
 
 static void accesMontrer() {
@@ -192,16 +249,17 @@ static void accesMontrer() {
 static void accesMontrerPage() {                         // étape 2 : ouvrir l'appli, si le téléphone ne l'a pas fait tout seul
   X.etapePage = X.pageVue = true;
   const String ip = WiFi.softAPIP().toString();
-  accesEcrans("http://" + ip, {{"OK", 56, true, TFT_GREEN},
-    {langue == 1 ? "Ouvrir l'appli" : langue == 2 ? "Open the app" : "Ouvrir l'appli / Open the app", 92, false, TFT_GREEN},
-    {ip, 126, true, TFT_WHITE}});
+  const String no = X.dureePage == QR_PAGE_MS ? "2. " : "";                  // seconde étape, ou simple visite d'un téléphone déjà connu
+  accesEcrans("http://" + ip, FOND_APPLI, ICONE_TELEPHONE, {{no + (langue == 1 ? "L'appli" : langue == 2 ? "The app" : "Appli / App"), 90, true, TFT_WHITE},
+    {langue == 1 ? "Vise ce QR code pour l'ouvrir" : langue == 2 ? "Scan this QR code to open it" : "Ouvrir l'appli / Open the app", 122, false, TFT_WHITE},
+    {ip, 154, true, TFT_WHITE}});
 }
 
 static void accesMontrerMaison() {                       // le nom .local dans le QR code (il ne change jamais) et un code provisoire qui ouvre l'appli, l'IP en clair en secours
   X.maison = true; appliOuverte = false;
   const String ip = WiFi.localIP().toString(), nom = nomReseau() + ".local";
-  accesEcrans("http://" + nom + "/#k=" + gardeCodeQR(), {{langue == 1 ? "Appli" : "App", 56, true, TFT_GREEN},
-    {nom, 100, true, TFT_WHITE}, {ip, 136, false, 0xBDF7}});
+  accesEcrans("http://" + nom + "/#k=" + gardeCodeQR(), FOND_APPLI, ICONE_TELEPHONE, {{langue == 1 ? "L'appli" : langue == 2 ? "The app" : "Appli / App", 90, true, TFT_WHITE},
+    {nom, 126, true, TFT_WHITE}, {ip, 156, false, TFT_WHITE}});
 }
 
 void accesDemanderCode() { X.codeDemande = true; }       // garde.h : affiché au prochain tour de boucle
@@ -211,15 +269,17 @@ static void accesMontrerCode() {                         // 3 chiffres au-dessus
   communFin();
   ecranG.wakeup(); ecranD.wakeup();
   const String c = gardeCodeYeux(), l[2] = {c.substring(0, 3), c.substring(3)};
+  X.codeVu = true; X.fond = FOND_APPLI; X.secondes = accesSecondes();
   for (int oy = 0; oy < 240; oy += BANDE) {
     img.fillScreen(TFT_BLACK);
     img.setFont(&fonts::Font4); img.setTextSize(3); img.setTextColor(TFT_WHITE); img.setTextDatum(textdatum_t::middle_center);
     for (int k = 0; k < 2; k++) img.drawString(l[k], 120, 84 + 78 * k - oy);
     img.setTextSize(1);
-    img.pushSprite(&ecranG, 0, oy); img.pushSprite(&ecranD, 0, oy);
+    decompte(&img, 0, X.secondes, oy, true);
+    poser(0, oy); poser(1, oy);
   }
   luminosite(max<int>(E.lum, 120));
-  X.affiche = X.maison = X.codeVu = true; X.attendMaison = false; X.tAffiche = millis();
+  X.affiche = X.maison = true; X.okVu = false; X.attendMaison = false; X.tAffiche = millis();
 }
 
 void accesFin() {                                        // retour aux yeux (ou au noir s'ils sont éteints)
@@ -244,7 +304,7 @@ bool accesBoucle(uint32_t t) {                           // vrai tant que les ac
   if (entree || (!X.vu && paActif() && t - X.tConsole > 15000)) accesConsole();
   if (X.codeDemande) { X.codeDemande = false; if (!X.codeVu) accesMontrerCode(); }
   if (X.codeVu) {
-    if (gardeCodeAttendu()) return true;
+    if (gardeCodeAttendu()) { accesDecompte(); return true; }
     accesFin(); return false;                            // tapé, épuisé ou périmé : retour des yeux
   }
   if (X.attendMaison) {
@@ -268,13 +328,13 @@ bool accesBoucle(uint32_t t) {                           // vrai tant que les ac
   }
   if (!paActif()) { accesFin(); return false; }
   // Un téléphone est là (même reconnecté tout seul pendant le logo) : on lui laisse le temps d'ouvrir l'appli, puis QR code de l'appli.
-  if (!X.tTelephone && telephoneRecu && paClients() > 0) { X.tTelephone = millis() | 1; appliOuverte = false; }
+  if (!X.tTelephone && telephoneRecu && paClients() > 0) { X.tTelephone = millis() | 1; appliOuverte = false; accesMontrerOk(); }
   if (X.tTelephone && appliOuverte) { accesFin(); return false; }
   if (accesReste() <= 0) { accesFin(); return false; }
   if (X.tTelephone) {
     if (!X.etapePage && millis() - X.tTelephone > ATTENTE_PAGE_MS && (!X.pageVue || d > QR_ALTERNE_MS)) accesMontrerPage();
     else if (X.etapePage && X.rappel && d > QR_ALTERNE_MS) accesMontrerWifi();   // rappel : le QR code du WiFi revient, pour un autre téléphone
   }
-  accesDecompte();
+  if (!X.okVu) accesDecompte();
   return true;
 }
