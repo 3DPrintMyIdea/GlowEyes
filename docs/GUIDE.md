@@ -23,7 +23,7 @@ This guide shows how to give a 3D-printed creature animated eyes: two round scre
 | ≈ 4 m | Soft silicone wire, 26 to 28 AWG | Soldered wires: Dupont connectors are too bulky to go through a head. |
 | | Heat-shrink tubing | To insulate every joint. |
 | option | **WS2812B** LED on a small board (≈ 10 mm) + **330 Ω** resistor | The glowing nose. Add a 1N4148 diode if the nose flickers (see below). |
-| option | 2 x 6 Dupont connector | Between the board and the eye wires, so everything can be taken apart. |
+| option | 2 pairs of 8-pin **MX 1.25** plugs with pre-crimped wires | One plug per eye, to take everything apart without a soldering iron: see the [plug-in version](#plug-in-version-with-mx-125-connectors). |
 
 ### Where to buy
 
@@ -35,6 +35,7 @@ The parts used for the reindeer in the photos (Amazon France, no affiliate links
 | ESP32 board | [ESP32-S3 Super Mini (Ulegqin)](https://www.amazon.fr/dp/B0GY7SQGXV) | **ESP32-S3** (not S2 or C3) in the Super Mini format, with USB-C. Alternative: [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html). |
 | Nose LED | [BTF-LIGHTING WS2812B](https://www.amazon.fr/dp/B088K6C7TJ) | A pre-scored panel of 100 **WS2812B** LEDs: snap off a single LED for the nose (3 pads: 5V, GND, DIN). A single LED on a Ø10 round board works too. The panel lasts for years. |
 | Magnets (eye mounting) | [Neodymium magnets 6 x 3 mm](https://www.amazon.fr/dp/B00Z7ZBTLC) | Ø6 x 3 mm, N52. |
+| Plugs (option) | [460-piece MX 1.25 connector kit (Harissess)](https://amzn.eu/d/02daND4d) | **1.25 mm** pitch, **Molex PicoBlade** compatible, male and female **8-pin** housings, pre-crimped 28 AWG wires. JST GH plugs have the same pitch but **do not mate** with these. |
 | Power bank | Action Re-Load 5,000 mAh (100 x 65 x 16 mm) | For the reindeer's head: a slim model, **100 x 65 x 16 mm max**. Any 5 V USB output. |
 
 Silicone wire, heat-shrink and the 330 Ω resistor: any brand will do.
@@ -42,6 +43,8 @@ Silicone wire, heat-shrink and the 330 Ω resistor: any brand will do.
 ### The right screen
 
 What matters is the **board shape**: the eye cup is a Ø39.2 mm round pocket. Only the Ø38 round board with its pin tab fits. Square boards with 4 holes, boards with mounting ears and bare screens on a ribbon do not fit, even with the same GC9A01 chip.
+
+In a creature designed for them, square boards with 4 holes work very well: just pick their **Screen model** in the app settings (1.11 and later).
 
 <img src="ecran_gc9a01_en.svg" width="100%" alt="The right screen: Ø38 round board with a pin tab. Does not fit: square board with 4 holes, board with ears, bare screen on a ribbon">
 
@@ -83,6 +86,26 @@ Keep in mind:
 - **Solder the wires straight onto the screens**: trim the pins to 3 mm, solder, then heat-shrink. The shared wires of both eyes join near the board (splice + heat-shrink), then one wire per signal goes to the board.
 - **Length**: up to about 20 cm between the board and the screens. Longer wires can scramble the picture.
 - **Nose**: DIN is the pad on the side of the incoming arrow. If the nose flickers or shows wrong colours, put a 1N4148 diode in series on its 5V wire (ring towards the LED).
+
+### Plug-in version, with MX 1.25 connectors
+
+A small plug on each cable, close to the board: every eye unplugs without a soldering iron. Handy to assemble the head, replace a screen, or fix a left / right mix-up by simply swapping the two plugs.
+
+<img src="prises_mx125.jpg" width="100%" alt="On the left, one white plug per eye between the board and the screens. On the right, a full cable from the board to the screen">
+
+<img src="cablage_prises_mx125_en.svg" width="100%" alt="ESP32-S3 Super Mini wiring diagram with one 8-pin MX 1.25 plug per eye">
+
+The diagram is drawn for the ESP32-S3 Super Mini. For another board, keep the same plugs and follow the pins in the tables above.
+
+1. **Take 8 wires per eye**, each in a different colour, with a male contact at one end and a female contact at the other. The ones in the kit are 16 cm long: cut them to keep **5 cm on the board side** (female contact) and **11 cm on the screen side** (male contact). With other wires, stay under 20 cm in total.
+2. **On the board, solder the female halves.** Both eyes share the same pins except CS, so most pins take 2 wires. Twist them together before soldering.
+3. **On the screen, solder the male halves**, following the name printed on the screen, not its position: the pin order varies by seller. Insulate every joint.
+4. **Run the wires through the head before fitting the plug.** The 8-pin plug is 12 mm wide: it does not go through a Ø12 channel. The bare contacts do, then click them into their housing.
+5. **Keep the same order in all four housings**: GND, VCC, SCL, SDA, RES, DC, CS, BLK. Once the plug is closed, each colour must meet the same colour. With a 7-pin screen, the 8th way stays empty.
+6. **Mark the left and right eyes** with a ring of heat-shrink: the two plugs are identical.
+7. **Check with a multimeter before plugging USB in**: no contact between 3V3 and GND, 5V and GND, or 5V and 3V3.
+
+Always unplug the power before plugging or unplugging an eye.
 
 ## 3. Flashing the board
 

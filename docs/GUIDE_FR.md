@@ -23,7 +23,7 @@ Ce guide explique comment donner des yeux animés à une créature imprimée en 
 | ≈ 4 m | Fil souple silicone 26 à 28 AWG | Fils soudés : les connecteurs Dupont sont trop gros pour passer dans une tête. |
 | | Gaine thermorétractable | Pour isoler chaque soudure. |
 | option | LED **WS2812B** sur petite carte (≈ 10 mm) + résistance de **330 Ω** | Le nez lumineux. Ajouter une diode 1N4148 si le nez scintille (voir plus bas). |
-| option | Connecteur Dupont 2 x 6 | Entre la carte et les fils des yeux, pour pouvoir tout démonter. |
+| option | 2 paires de prises **MX 1.25** à 8 broches, avec fils pré-sertis | Une prise par œil, pour tout démonter sans fer à souder : voir la [version démontable](#version-démontable-avec-des-prises-mx-125). |
 
 ### Où acheter
 
@@ -35,6 +35,7 @@ Les pièces utilisées pour le renne des photos (Amazon France, liens sans affil
 | Carte ESP32 | [ESP32-S3 Super Mini (Ulegqin)](https://www.amazon.fr/dp/B0GY7SQGXV) | **ESP32-S3** (pas S2 ni C3) au format Super Mini, avec USB-C. Autre choix : [Seeed XIAO ESP32-C3](https://www.seeedstudio.com/Seeed-XIAO-ESP32C3-p-5431.html). |
 | LED du nez | [BTF-LIGHTING WS2812B](https://www.amazon.fr/dp/B088K6C7TJ) | Une plaque de 100 LED **WS2812B** prédécoupée : une seule LED détachée suffit pour le nez (3 plots : 5V, GND, DIN). Une LED seule sur carte ronde Ø10 marche aussi. La plaque suffit pour des années. |
 | Aimants (fixation des yeux) | [Aimants néodyme 6 x 3 mm](https://www.amazon.fr/dp/B00Z7ZBTLC) | Ø6 x 3 mm, N52. |
+| Prises (option) | [Lot de 460 connecteurs MX 1.25 (Harissess)](https://amzn.eu/d/02daND4d) | Pas de **1,25 mm**, compatible **Molex PicoBlade**, boîtiers **8 broches** mâles et femelles, fils 28 AWG pré-sertis. Les prises JST GH ont le même pas mais **ne s'emboîtent pas** avec celles-ci. |
 | Batterie externe | Action Re-Load 5 000 mAh (100 x 65 x 16 mm) | Pour la tête du renne : un modèle fin, **100 x 65 x 16 mm au maximum**. Sortie USB 5 V. |
 
 Fil silicone, gaine thermo et résistance de 330 Ω : n'importe quel modèle fait l'affaire.
@@ -42,6 +43,8 @@ Fil silicone, gaine thermo et résistance de 330 Ω : n'importe quel modèle fai
 ### Le bon écran
 
 C'est la **forme de la carte** qui compte : la coupelle de l'œil est un logement rond de Ø39,2 mm. Seule la carte ronde Ø38 avec sa languette de broches y entre. Les cartes carrées à 4 trous, les cartes à oreilles et les écrans nus à nappe ne rentrent pas, même s'ils portent la même puce GC9A01.
+
+Dans une création prévue pour elles, les cartes carrées à 4 trous marchent très bien : il suffit de choisir leur **Modèle d'écran** dans les Réglages de l'appli (1.11 et plus).
 
 <img src="ecran_gc9a01.svg" width="100%" alt="Le bon écran : carte ronde Ø38 avec languette de broches. Ne rentrent pas : carte carrée à 4 trous, carte à oreilles, écran nu à nappe">
 
@@ -83,6 +86,26 @@ Pour la XIAO ESP32-S3 et l'ESP32 DevKit, suivez les tableaux ci-dessus.
 - **Soudez les fils directement sur les écrans** : coupez les broches à 3 mm, soudez, puis gainez. Les fils communs des deux yeux se rejoignent près de la carte (épissure + gaine), puis un seul fil par signal va à la carte.
 - **Longueur** : jusqu'à 20 cm environ entre la carte et les écrans. Au-delà, l'image peut se brouiller.
 - **Nez** : DIN est la pastille du côté de la flèche qui entre. Si le nez scintille ou prend de fausses couleurs, mettez une diode 1N4148 en série sur son fil 5V (anneau côté LED).
+
+### Version démontable, avec des prises MX 1.25
+
+Une petite prise sur chaque câble, près de la carte : chaque œil se débranche sans fer à souder. Pratique pour monter la tête, remplacer un écran ou corriger une inversion gauche / droite en échangeant simplement les deux prises.
+
+<img src="prises_mx125.jpg" width="100%" alt="À gauche, une prise blanche par œil entre la carte et les écrans. À droite, un câble complet, de la carte à l'écran">
+
+<img src="cablage_prises_mx125.svg" width="100%" alt="Schéma de câblage ESP32-S3 Super Mini avec une prise MX 1.25 à 8 broches par œil">
+
+Le schéma est dessiné pour l'ESP32-S3 Super Mini. Pour une autre carte, gardez les mêmes prises et suivez les broches des tableaux ci-dessus.
+
+1. **Prenez 8 fils par œil**, d'une couleur différente chacun, avec un contact mâle à un bout et un contact femelle à l'autre. Ceux du kit font 16 cm : coupez-les pour garder **5 cm côté carte** (contact femelle) et **11 cm côté écran** (contact mâle). Avec d'autres fils, ne dépassez pas 20 cm au total.
+2. **Côté carte, soudez les moitiés femelles.** Les deux yeux partagent les mêmes broches, sauf CS : il y a donc 2 fils sur la plupart des broches. Torsadez-les ensemble avant de souder.
+3. **Côté écran, soudez les moitiés mâles**, en suivant le nom écrit sur l'écran et non sa position : l'ordre des broches change selon le vendeur. Isolez chaque soudure.
+4. **Passez les fils dans la tête avant de mettre la prise.** La prise à 8 broches fait 12 mm de large : elle ne passe pas dans un canal de Ø12. Les contacts seuls passent, clipsez-les ensuite dans leur boîtier.
+5. **Gardez le même ordre dans les quatre boîtiers** : GND, VCC, SCL, SDA, RES, DC, CS, BLK. Une fois la prise fermée, chaque couleur doit retrouver la même en face. Avec un écran à 7 broches, la 8e voie reste vide.
+6. **Repérez l'œil gauche et l'œil droit** avec une bague de gaine : les deux prises sont identiques.
+7. **Contrôlez au multimètre avant de brancher l'USB** : aucun contact entre 3V3 et GND, ni entre 5V et GND, ni entre 5V et 3V3.
+
+Débranchez toujours l'alimentation avant de brancher ou de débrancher un œil.
 
 ## 3. Installer le programme sur la carte
 
