@@ -24,6 +24,7 @@ GlowEyes helped you? You can buy the workshop a coffee: it funds test screens an
 - **8 iris colours** (brown, hazel, green, blue, grey, violet, pink, gold), any custom colour, or a slowly cycling **rainbow**.
 - **Glowing nose**: colour, brightness, effects (steady, pulse, blink, flicker, rainbow).
 - **GlowEyes web app** (FR/EN): scan the QR code shown on the eye at first start, the page opens by itself (captive portal, or http://192.168.4.1).
+- **Private by default**: on the home WiFi, each phone types once a 6-digit code shown on the eyes (1.11 and later). See the [guide](docs/GUIDE.md#the-app-on-your-home-wifi).
 - **Schedule**: up to 6 time slots with week days and time zone. Time comes from the internet (home WiFi) or from the phone. Between slots, the creature deep-sleeps when nothing can reach it.
 - **Home Assistant**: home WiFi and MQTT are set in the app; MQTT discovery creates lights, buttons, selects, numbers, a schedule switch and a firmware update entity.
 - **Online updates** from this repository's GitHub releases (app or Home Assistant), or upload a `.bin` from the browser.
@@ -81,7 +82,7 @@ Yeux animés pour créatures imprimées en 3D (un renne pour commencer, d'autres
 
 GlowEyes vous a servi ? Vous pouvez [offrir un café à l'atelier sur Ko-fi](https://ko-fi.com/3dprintmyidea) : il finance les écrans de test et les prochaines créatures.
 
-L'appli règle le nom de la créature, les yeux (8 teintes, couleur libre ou arc-en-ciel, style réaliste, manga ou chibi, caractère du regard), le nez, la programmation horaire, le WiFi maison et Home Assistant (MQTT, découverte automatique), et installe les mises à jour publiées ici. Cartes : ESP32-S3 Super Mini (conseillée), XIAO ESP32-C3, XIAO ESP32-S3, ESP32 classique. Réglages de câblage dans `src/config.h`.
+L'appli règle le nom de la créature, les yeux (8 teintes, couleur libre ou arc-en-ciel, style réaliste, manga ou chibi, caractère du regard), le nez, la programmation horaire, le WiFi maison et Home Assistant (MQTT, découverte automatique), et installe les mises à jour publiées ici. Sur le WiFi de la maison, elle est protégée par un code affiché sur les yeux, à taper une fois par téléphone ([guide](docs/GUIDE_FR.md#lappli-sur-le-wifi-de-la-maison)). Cartes : ESP32-S3 Super Mini (conseillée), XIAO ESP32-C3, XIAO ESP32-S3, ESP32 classique. Réglages de câblage dans `src/config.h`.
 
 ## License
 

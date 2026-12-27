@@ -102,7 +102,7 @@ Ensuite, les mises à jour se font **depuis l'appli**, sans câble.
 ## 4. Premier démarrage
 
 Pendant 4 secondes, chaque écran affiche une **flèche verte** et une lettre, **G** (œil gauche) ou **D** (œil droit). Tant que l'appli n'a jamais été ouverte depuis un téléphone, les écrans affichent **G/L** et **D/R** (lettres françaises et anglaises ensemble) ; ensuite, seulement la lettre de la langue du téléphone.
-- **La flèche doit pointer vers le haut de la tête.** Sinon, tournez l'écran dans son logement (ou changez `ROTATION_G` / `ROTATION_D` dans config.h).
+- **La flèche doit pointer vers le haut de la tête.** Si elle pointe vers le bas, choisissez l'autre **Modèle d'écran** (carte ronde ou carrée) dans les Réglages de l'appli, à partir de la 1.11. Un appareil neuf choisit tout seul « carte carrée » si un fil BLK est branché : avec un écran rond à 8 broches, choisissez « carte ronde ». Si elle est couchée, tournez l'écran dans son logement (ou changez `ROTATION_G` / `ROTATION_D` dans config.h).
 - **La lettre G (ou G/L) doit apparaître dans l'œil gauche de la créature.** Sinon, inversez les deux fils CS, ou échangez les deux écrans.
 - Sur une créature aux yeux sur les côtés (renne), les deux regards partent ensemble **vers le museau**. S'ils partent vers l'arrière, échangez les deux écrans.
 
@@ -116,20 +116,53 @@ Chaque appareil a son propre WiFi : un nom comme **GlowEyes-7F3A** et un mot de 
 Les yeux s'animent dès que l'appli est ouverte, ou au bout de 3 minutes si aucun téléphone ne se connecte. Tant qu'aucun téléphone ne s'est connecté, le QR code revient à chaque démarrage.
 
 - **Revoir le QR code** : éteignez et rallumez 3 fois de suite, en laissant allumé moins de 5 secondes à chaque fois. Il reste affiché 2 minutes.
-- **WiFi de la maison réglé** : à chaque démarrage, l'œil gauche affiche pendant 8 secondes un QR code qui ouvre l'appli. Votre téléphone doit être sur le WiFi de la maison.
+- **WiFi de la maison réglé** : à chaque démarrage, l'œil gauche affiche pendant 8 secondes un QR code qui ouvre l'appli, sans code à taper (1.11 et plus). Votre téléphone doit être sur le WiFi de la maison.
 - **Sans écran branché** : le nom et le mot de passe s'affichent dans la console série (115200 bauds), par exemple celle de la page d'installation. Appuyez sur Entrée pour les réafficher.
-- **Mise à jour depuis une version d'avant la 1.10** : si l'appareil a déjà été réglé, il garde son WiFi et le mot de passe **gloweyes**.
+- **Mise à jour depuis une version d'avant la 1.10** : si l'appareil a déjà été réglé, il garde son WiFi et le mot de passe **gloweyes**. Ce mot de passe est le même sur tous les anciens appareils : pour en avoir un à vous, réinstallez le fichier `-complete` (point suivant), puis refaites vos réglages.
 - **Réinstaller le fichier `-complete`** efface les réglages : l'appareil crée alors un nouveau mot de passe.
 
 L'appli a quatre onglets :
 - **Yeux** : allumer ou éteindre, couleur de l'iris (8 teintes, couleur libre ou **arc-en-ciel**), style (réaliste, manga ou chibi), caractère du regard (calme, normal, vif), luminosité, boutons Cligner et Clin d'œil.
 - **Nez** : couleur, luminosité et effets (fixe, pulsation, clignote, scintille, arc-en-ciel).
-- **Horaires** : jusqu'à 6 plages d'allumage automatique, avec les jours de la semaine.
-- **Réglages** : nom de la créature, WiFi de la maison, Home Assistant, mises à jour.
+- **Horaires** : jusqu'à 6 plages d'allumage automatique, avec les jours de la semaine. Vos changements s'enregistrent tout seuls.
+- **Réglages** : nom de la créature et langue, WiFi de la maison et Home Assistant, modèle d'écran, batterie externe et mises à jour. Touchez une ligne pour l'ouvrir.
 
-Avec le WiFi de la maison réglé, l'appli s'ouvre aussi sur **http://\<nom\>.local** (par exemple `http://gloweyes.local`, ou le nom donné à votre créature), sans changer de WiFi.
+### L'appli sur le WiFi de la maison
 
-**Home Assistant** : réglez le serveur MQTT dans l'onglet Réglages. La créature apparaît toute seule : lumières Yeux et Nez, boutons Cligner et Clin d'œil, style, caractère, programmation et mise à jour du firmware.
+Une fois le WiFi de la maison réglé, l'appli s'ouvre aussi sur **http://\<nom\>.local** (par exemple `http://gloweyes.local`, ou le nom donné à votre créature), sans changer de WiFi.
+
+**Depuis la version 1.11, l'appli est protégée** : une autre personne connectée à votre WiFi ne peut plus piloter la créature sans la voir. Chaque téléphone ou ordinateur se fait reconnaître une fois :
+1. Ouvrez l'appli : l'écran « Première visite » apparaît.
+2. Touchez **Afficher le code** : un code à 6 chiffres s'affiche sur les deux yeux, 3 chiffres en haut et 3 en bas, pendant 90 secondes. Pas besoin de débrancher quoi que ce soit.
+3. Tapez-le. C'est fait, le code ne sera plus demandé sur cet appareil.
+
+Bon à savoir :
+- Le téléphone qui règle le WiFi de la maison est reconnu tout seul s'il ouvre l'appli dans les 10 minutes.
+- **Vous ne voyez pas les yeux ?** Touchez « Utiliser le mot de passe » : c'est celui du WiFi de la créature, pas celui de votre box.
+- **Sur le WiFi de la créature**, aucun code n'est demandé : son mot de passe suffit. C'est le chemin de secours si un écran est en panne.
+- Le code est redemandé si vous effacez les données du navigateur, si vous changez de navigateur ou si vous passez de l'adresse `.local` à l'adresse IP.
+
+### Les mises à jour
+
+Onglet Réglages, **Mise à jour** : l'appli cherche la dernière version et l'installe, et les yeux affichent l'avancement. Le WiFi de la maison est nécessaire. Vos réglages sont gardés.
+
+**Si vous venez de la 1.10 ou d'une version plus ancienne :**
+- Rien à refaire : nom, WiFi, mot de passe, couleurs, horaires et Home Assistant sont gardés.
+- Après la mise à jour, **le premier téléphone qui ouvre l'appli dans les 10 minutes est reconnu tout seul**. Les autres passent une fois par le code affiché sur les yeux.
+- Si la page restée ouverte indique « Hors ligne », rechargez-la.
+- La coupure de courant pendant une mise à jour n'est pas grave : l'ancienne version reste en place, relancez simplement.
+
+### Home Assistant
+
+Réglez le serveur MQTT dans l'onglet Réglages. La créature apparaît toute seule : lumières Yeux et Nez, boutons Cligner et Clin d'œil, style, caractère, programmation et mise à jour du firmware. Aucun code n'est demandé de ce côté.
+
+**Pour les bidouilleurs, depuis la 1.11** : les commandes envoyées directement à l'adresse de la créature (scripts, `rest_command`) et l'appli affichée dans une carte « Page web » de Home Assistant sont refusées. Passez par les entités MQTT. L'envoi sans fil depuis PlatformIO demande le mot de passe de l'appareil : `upload_protocol = espota` et `upload_flags = --auth=<mot de passe>`.
+
+### Un souci ?
+
+- **Une image d'œil en miroir, brouillée ou aux mauvaises couleurs après un branchement** : depuis la 1.11, les écrans se remettent d'eux-mêmes en moins de 30 secondes. Si ça dure, c'est un fil, une prise ou l'écran : échangez les deux écrans pour voir si le défaut suit.
+- **Les paupières se ferment de bas en haut** : choisissez l'autre **Modèle d'écran** dans les Réglages.
+- **L'appli ne répond plus après avoir débranché et rebranché** : attendez une minute, la créature se reconnecte toute seule. Si vous avez plusieurs bornes WiFi du même nom, elle rejoint la plus proche.
 
 ## 6. Intégrer les yeux dans votre créature
 

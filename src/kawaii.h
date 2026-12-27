@@ -132,17 +132,17 @@ static void IRAM_ATTR bandeKawaii(uint16_t* buf, int oy, int fin) {
 
 // Prépare une image (un œil) : sens comme le rendu réaliste (l'avant, vers le nez, est à -x quand sens > 0)
 static void preparerKawaii(int sens, float haut, float bas, bool content, bool coeur) {
-  const Creature& cr = CREATURES[PR.creature % NB_CREATURES];
+  const Creature& cr = cre();
   K.chibi = A.style == 2; K.content = content; K.coeur = coeur; K.sens = sens;
   memcpy(K.paup, cr.paup, 3);
   const uint8_t cil[3] = {40, 26, 30}; memcpy(K.cil, cil, 3);
   uint8_t t[3]; couleurYeux(t);
   if (content) return;
-  K.ix = 120 - sens * lroundf(E.gx); K.iy = 120 + lroundf(E.gy) + 6;
-  const float pupk = R2.pup / 46.f;
+  K.ix = 120 - sens * lroundf(regardX(sens) + (cre().face ? 10 : 0)); K.iy = 120 + lroundf(E.gy) + 6;
+  const float pupk = R2.pup / float(cre().pup);
   ellInit(K.scl, 120, 120, 112, 112);
   if (!K.chibi) {
-    const uint8_t bl[3] = {250, 248, 244}; memcpy(K.blanc, bl, 3);
+    const uint8_t bl[3] = {255, 255, 255}; memcpy(K.blanc, bl, 3);
     const uint8_t pc[3] = {16, 10, 14};
     for (int i = 0; i < 3; i++) { K.cont[i] = t[i] * 12 / 100; K.pupc[i] = pc[i]; K.coeurc[i] = pc[i]; }
     ellInit(K.iris, K.ix, K.iy, 74, 90); ellInit(K.contour, K.ix, K.iy, 78, 94);
@@ -173,7 +173,7 @@ void dessinerKawaii(float t) {
   tCalc0 = micros();
   const bool content = E.sourire > 0.55f;
   const float bas = 0.25f * E.paupiere + 0.4f * E.sourire;
-  if (E.clin > 0) {                                                    // clin d'œil : l'œil gauche se ferme en « ^ », cœur à droite
+  if (E.clin > 0 || (yeuxDeFace() && lroundf(E.gx) != 0)) {                                                    // clin d'œil : l'œil gauche se ferme en « ^ », cœur à droite
     preparerKawaii(SENS_G, max(E.paupiere, E.clin), bas + 0.3f * E.clin, content || E.clin > 0.6f, false);
     envoyerImage(SENS_G, &ecranG, false, bandeKawaii);
     tCalc0 = micros();

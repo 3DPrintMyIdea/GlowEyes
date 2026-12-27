@@ -9,10 +9,11 @@
 #include "config.h"
 #include "credits.h"   // mention de l'auteur (Required Notice de la licence)
 #include "logo.h"
+float msCalc = 0, msEnvoi = 0;
 float imagesParSeconde = 0;   // cadence mesurée, donnée aussi dans /etat
 static_assert(logoEmpreinte(LOGO_RLE, sizeof(LOGO_RLE)) == LOGO_EMPREINTE_ATTENDUE,
               "Required Notice (LICENSE): keep the 3DPrint My Idea logo as is / garder le logo 3DPrint My Idea tel quel");
-#include "textures_oeil.h"   // blanc d'œil, motif d'iris, reflets, teintes (outils/exporter_textures.py)
+#include "iris.h"   // formules des yeux (textures_oeil.h), images calculées par la carte
 
 #if CONFIG_IDF_TARGET_ESP32
 #define SPI_HOTE SPI3_HOST   // ESP32 classique : VSPI (broches 18 / 23 en direct)
@@ -21,13 +22,30 @@ static_assert(logoEmpreinte(LOGO_RLE, sizeof(LOGO_RLE)) == LOGO_EMPREINTE_ATTEND
 #endif
 
 // ------------------------------------------------------------------ écrans (même bus SPI, CS séparés)
+// Réglages de la puce renvoyables à tout moment, sans la remettre à zéro : un écran déréglé (image en miroir, couleurs
+// fausses, éteint par un faux contact) se remet tout seul au lieu d'attendre une coupure.
+struct Panneau : lgfx::Panel_GC9A01 {
+  void reveiller() { startWrite(true); writeCommand(CMD_SLPOUT, 1); _bus->flush(); endWrite(); }   // sans effet s'il est déjà réveillé
+  void regler() {
+    startWrite(true);
+    for (const uint8_t* a = getInitCommands(0);;) {
+      const uint8_t cmd = *a++, n = *a++;
+      if (cmd == 0xFF && n == 0xFF) break;
+      const bool envoi = cmd != CMD_SLPOUT;                            // celui-là impose une attente : voir reveiller()
+      if (envoi) { writeCommand(cmd, 1); _bus->flush(); }
+      for (int k = n & ~CMD_INIT_DELAY; k > 0; k--, a++) if (envoi) { writeData(*a, 1); _bus->flush(); }
+      if (n & CMD_INIT_DELAY) a++;
+    }
+    endWrite();
+  }
+};
 class Ecran : public lgfx::LGFX_Device {
-  lgfx::Panel_GC9A01 panel_;
+  Panneau panel_;
   lgfx::Bus_SPI bus_;
  public:
   explicit Ecran(int cs) {
     auto b = bus_.config();
-    b.spi_host = SPI_HOTE; b.spi_mode = 0; b.freq_write = SPI_FREQ; b.freq_read = 16000000;
+    b.spi_host = SPI_HOTE; b.spi_mode = 0; b.freq_write = SPI_LENT; b.freq_read = 16000000;
     b.spi_3wire = true; b.use_lock = true; b.dma_channel = SPI_DMA_CH_AUTO;
     b.pin_sclk = PIN_SCLK; b.pin_mosi = PIN_MOSI; b.pin_miso = -1; b.pin_dc = PIN_DC;
     bus_.config(b); panel_.setBus(&bus_);
@@ -38,6 +56,9 @@ class Ecran : public lgfx::LGFX_Device {
     panel_.config(p);
     setPanel(&panel_);
   }
+  void vitesse(uint32_t hz) { bus_.setClock(hz); }                     // réglages à vitesse lente, images à pleine vitesse
+  void reveiller() { panel_.reveiller(); }
+  void regler(int rotation) { panel_.regler(); invertDisplay(getInvert()); setRotation(rotation); }   // rotation : sens, format des couleurs, fenêtre oubliée
 };
 Ecran ecranG(PIN_CS_G), ecranD(PIN_CS_D);
 LGFX_Sprite img(&ecranG);
@@ -100,6 +121,7 @@ static const int RB = 300;                     // rayon du cercle qui dessine le
 static int16_t PROF4[240];                     // creux du bord de paupière à la colonne x, en quarts de pixel
 static const int LID_N = 168;                  // table des paupières : dd de -1 à +41 px par quarts de pixel
 static uint8_t LID_A[LID_N], LID_R[LID_N], LID_G[LID_N], LID_B[LID_N];
+static uint8_t LIB_R[LID_N], LIB_G[LID_N], LIB_B[LID_N]; static uint16_t LIB_PK[LID_N];   // paupière basse, sans trait brun
 static uint8_t OMBRE[92];                      // ombre sous la paupière haute (x/256), par quarts de pixel
 static uint8_t ANNEAU[80];                     // léger creux d'ombre autour de l'iris (x/256), d de R-4 à R+16 par quarts
 // Le C3 n'a pas de calcul flottant matériel : les racines carrées par pixel passent par des tables indexées par d2
@@ -114,34 +136,56 @@ static int RAD_OPAQUE = 0;                     // d2 sous lequel l'iris est opaq
 static uint16_t LID_PK[LID_N], LID_AA[LID_N];   // couleur de paupière déjà au format écran, opacité du bord (0..256)
 static uint8_t XA[240], XB[240];               // colonnes visibles de chaque ligne (écran rond) : [XA, XB)
 static int CO_U0 = 0, CO_U1 = -1, CO_V0 = 0, CO_V1 = -1;   // boîte des reflets de cornée non nuls (indices u, v)
+// Textures lues à chaque pixel : copiées en mémoire vive (la flash est ~5 fois plus lente et les deux cœurs s'y attendent)
+static const uint8_t *irisRAM = nullptr, *corneeRAM = nullptr;          // corneeRAM : la boîte [CO_V0, CO_V1] x [CO_U0, CO_U1] seulement
 
-static inline void unp(uint16_t c, int& r, int& g, int& b) {   // c en octets inversés
-  c = (c >> 8) | (c << 8);
-  r = (c >> 8) & 0xF8; r |= r >> 5; g = (c >> 3) & 0xFC; g |= g >> 6; b = (c << 3) & 0xF8; b |= b >> 5;
-}
 static inline uint16_t pk(int r, int g, int b) {
   uint16_t c = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3); return (c >> 8) | (c << 8);
 }
 
+// Profil : la même appli et le même firmware servent à plusieurs créatures (choisies dans l'appli, Réglages, puis redémarrage).
+// face : yeux devant -> le regard va du même côté, les deux images diffèrent ;
+// sinon yeux sur les côtés (renne) -> l'œil droit est en miroir, les deux pupilles partent ensemble vers le nez.
+struct Creature {
+  const char* nom; bool face, nez;                                     // nez : LED dans le museau
+  uint8_t paup[3], bord[3], bas[3], contour[3];                        // paupières (pièce autour de l'œil, bord haut, bord bas), contour de l'iris
+  int16_t offX, offY, pup, dPup, ferme, monte;                         // repos de l'iris, pupille et sa variation, course des paupières haute et basse
+  float suivi;                                                         // reflets : part du regard qu'ils suivent (1 = collés à l'iris, 0 = fixes sur l'écran)
+  float trait, fondu, assombri, ombre;                                 // trait de la paupière haute, ombrage de la paupière, ombre portée
+  const uint8_t* blanc; const FormuleIris* formule; uint8_t co[4];                 // blanc : dégradé en 31 x 31 points, nullptr = blanc pur ; co : boîte des reflets (u0, u1, v0, v1)
+  const uint8_t (*teintes)[9];
+};
+static const Creature CREATURES[] = {
+  {"renne", false, true, {205, 182, 167}, {142, 114, 98}, {142, 114, 98}, {7, 9, 16}, 20, 18, 46, 7, 284, 0, 1, 0, 7, 0.10f, 0.55f,
+   renne::BLANC, &renne::FORMULE, {RENNE_BOITE}, renne::TEINTE_RGB}};
+static const int NB_CREATURES = 1;
+struct { uint8_t creature = CREATURE; String nom = PA_NOM; } PR;
+static inline const Creature& cre() { return CREATURES[PR.creature % NB_CREATURES]; }
+const char* nomAppareil() { return PR.nom.c_str(); }
+bool yeuxDeFace() { return cre().face; }
+static int sensD() { return SENS_D; }                                  // œil droit toujours dessiné en miroir
+static const float GAIN_EXT = 1.5f;                                    // yeux devant : vers l'extérieur l'iris a plus de place que vers le nez
+static float regardX(int sens) {                                       // > 0 : vers le nez pour cet œil-là (yeux devant : E.gx > 0 = vers sa droite)
+  if (!yeuxDeFace()) return E.gx;
+  const float v = sens == SENS_G ? E.gx : -E.gx; return v < 0 ? v * GAIN_EXT : v;
+}
+
 // Teinte de l'iris : bord sombre, milieu, collerette claire (même calcul que outils/oeil_realiste.py).
-// La forme (fondu, collerette) ne dépend pas de la couleur : tables en flash (forme_iris.h, pas de RAM prise),
+// La forme (fondu, collerette) ne dépend pas de la couleur : tables en flash (textures_oeil.h, pas de RAM prise),
 // la couleur se recalcule en entiers, assez vite pour l'arc-en-ciel qui change de teinte à chaque image.
-#include "forme_iris.h"
-static_assert(FORME_IRIS_N == RAD_N, "forme_iris.h périmé : relancer outils/exporter_forme_iris.py");
+static_assert(FORME_IRIS_N == RAD_N, "textures_oeil.h : table radiale à refaire");
+static bool formeFaite = false;                                        // remis à faux quand la créature change
 void appliquerTeinte(const uint8_t* t9) {
-  static bool forme = false;
-  if (!forme) {                                                         // limbe et bord : une fois au démarrage
-    forme = true;
-    for (int q = 0; q < RAD_N; q++) {
-      float rn = 2 * sqrtf(q + 0.5f) / TX_R;
-      RAD[q].limbe = lroundf(255 * lisse((rn - 0.80f) / 0.14f)); RAD[q].alpha = lroundf(255 * (1 - lisse((rn - 0.975f) / 0.035f)));
-    }
+  if (!formeFaite) {                                                         // limbe et bord : une fois au démarrage
+    formeFaite = true;
+    for (int q = 0; q < RAD_N; q++) formeRadiale(*cre().formule, q, nullptr, nullptr, &RAD[q].limbe, &RAD[q].alpha);
     int q = 0;
     while (q < RAD_N && RAD[q].alpha == 255) q++;
     RAD_OPAQUE = min(q << 4, 4 * (TX_R + 1) * (TX_R + 1));
   }
+  const uint8_t *TT = IM.tt, *CO = IM.coll;
   for (int q = 0; q < RAD_N; q++) {
-    const int tt = RAD_TT[q], co = RAD_CO[q]; int c[3];
+    const int tt = TT ? TT[q] : 0, co = CO ? CO[q] : 0; int c[3];
     for (int i = 0; i < 3; i++) c[i] = constrain((t9[3 + i] * (255 - tt) + t9[i] * tt + (t9[6 + i] - t9[3 + i]) * co + 127) / 255, 0, 255);
     RAD[q].r = c[0]; RAD[q].g = c[1]; RAD[q].b = c[2];
   }
@@ -156,16 +200,6 @@ void teinteRGB(uint8_t r, uint8_t g, uint8_t b) {                     // teinte 
   appliquerTeinte(t9);
 }
 
-// Profil : la même appli et le même firmware servent à plusieurs créatures (choisies dans l'appli, Réglages)
-// face : yeux devant (lapin) -> les deux yeux regardent du même côté, même image sur les deux écrans ;
-// sinon yeux sur les côtés (renne) -> l'œil droit est en miroir, les deux pupilles partent ensemble vers le nez.
-struct Creature { const char* nom; uint8_t paup[3], bord[3]; bool face; };   // paupières : couleur de la pièce autour de l'œil
-static const Creature CREATURES[] = {{"renne", {TX_PAUP}, {TX_PAUP_BORD}, false}, {"lapin", {238, 232, 226}, {176, 160, 150}, true}};
-static const int NB_CREATURES = 2;
-struct { uint8_t creature = CREATURE; String nom = PA_NOM; } PR;
-const char* nomAppareil() { return PR.nom.c_str(); }
-bool yeuxDeFace() { return CREATURES[PR.creature % NB_CREATURES].face; }
-static int sensD() { return yeuxDeFace() ? SENS_G : SENS_D; }          // sens de l'œil droit selon la créature
 String nomReseau() {                                                   // « Mon Renne » -> monrenne (http://monrenne.local)
   String s; for (char c : PR.nom) { if (isalnum(c)) s += (char)tolower(c); }
   return s.length() ? s : String(NOM_RESEAU);
@@ -173,16 +207,20 @@ String nomReseau() {                                                   // « Mon
 
 void preparerStyle2() {
   for (int x = 0; x < 240; x++) { float dx = x + 0.5f - 120; PROF4[x] = lroundf(4 * (RB - sqrtf(RB * RB - dx * dx))); }
-  const Creature& cr = CREATURES[PR.creature % NB_CREATURES];
+  const Creature& cr = cre();
   const float P[3] = {(float)cr.paup[0], (float)cr.paup[1], (float)cr.paup[2]}, PB[3] = {(float)cr.bord[0], (float)cr.bord[1], (float)cr.bord[2]};
   for (int q = 0; q < LID_N; q++) {
     float dd = (q - 4) / 4.f;
     LID_A[q] = lroundf(255 * lisse((dd + 0.8f) / 1.6f));
-    float k = lisse(dd / 7.f), f = 1 - 0.10f * lisse((dd - 7) / 30.f);
+    float k = lisse((dd - cr.trait) / cr.fondu), kb = lisse(dd / 7.f), f = 1 - cr.assombri * lisse((dd - 7) / 30.f);
     LID_R[q] = lroundf((PB[0] + (P[0] - PB[0]) * k) * f); LID_G[q] = lroundf((PB[1] + (P[1] - PB[1]) * k) * f);
     LID_B[q] = lroundf((PB[2] + (P[2] - PB[2]) * k) * f);
+    const float BB[3] = {(float)cr.bas[0], (float)cr.bas[1], (float)cr.bas[2]};
+    LIB_R[q] = lroundf((BB[0] + (P[0] - BB[0]) * kb) * f); LIB_G[q] = lroundf((BB[1] + (P[1] - BB[1]) * kb) * f);
+    LIB_B[q] = lroundf((BB[2] + (P[2] - BB[2]) * kb) * f);
+    LIB_PK[q] = pk(LIB_R[q], LIB_G[q], LIB_B[q]);
   }
-  for (int q = 0; q < 92; q++) OMBRE[q] = lroundf(255 * (0.55f + 0.45f * lisse(q / 4.f / 22.f)));
+  for (int q = 0; q < 92; q++) OMBRE[q] = lroundf(255 * (cr.ombre + (1 - cr.ombre) * lisse(q / 4.f / 22.f)));
   for (int q = 0; q < 80; q++) { float u = (q / 4.f - 4 - 2) / 4.f; ANNEAU[q] = lroundf(255 * (1 - 0.22f * expf(-u * u))); }
   for (int k = 0; k < (int)sizeof(ANN_F); k++) {
     int q = constrain((int)lroundf((sqrtf((float)(ANN_IN + 4 * k + 2)) * 0.5f - (TX_R - 4)) * 4), 0, 79);
@@ -194,38 +232,46 @@ void preparerStyle2() {
     const int dx = w > 0 ? (int)ceilf(sqrtf(w)) : 0;
     XA[y] = max(0, 120 - dx); XB[y] = min(240, 120 + dx);
   }
-  const int D = 2 * TX_R;                        // reflets de cornée : boîte des valeurs non nulles
-  CO_U0 = D; CO_U1 = -1; CO_V0 = D; CO_V1 = -1;
-  for (int v = 0; v < D; v++)
-    for (int u = 0; u < D; u++)
-      if (CORNEE_M[v * D + u]) { CO_U0 = min(CO_U0, u); CO_U1 = max(CO_U1, u); CO_V0 = min(CO_V0, v); CO_V1 = max(CO_V1, v); }
+#if CONFIG_IDF_TARGET_ESP32S3
+  static uint8_t *copieI = nullptr, *copieC = nullptr; free(copieI); free(copieC); copieI = copieC = nullptr;
+#endif
+  formeFaite = false; preparerImages(*cr.formule, cr.co);
+  irisRAM = IM.iris; corneeRAM = IM.cornee; CO_U0 = cr.co[0]; CO_U1 = cr.co[1]; CO_V0 = cr.co[2]; CO_V1 = IM.ok ? cr.co[3] : -1;
+#if CONFIG_IDF_TARGET_ESP32S3                    // les autres cartes n'ont pas la mémoire : elles lisent la flash
+  const size_t nI = 4 * TX_R * TX_R, nC = (CO_U1 - CO_U0 + 1) * (CO_V1 - CO_V0 + 1);
+  if (IM.ok && (copieI = (uint8_t*)heap_caps_malloc(nI, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT))) { memcpy(copieI, IM.iris, nI); irisRAM = copieI; }
+  if (IM.ok && (copieC = (uint8_t*)heap_caps_malloc(nC, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT))) { memcpy(copieC, IM.cornee, nC); corneeRAM = copieC; }
+#endif
 }
 
 // Comportement : saccades à vitesse « main sequence » avec petit dépassement, micro-saccades, pupille qui change et ondule.
-struct { float dx = 0, dy = 0, cx = 0, cy = 0, t0 = 0, duree = 1, prochain = 0.6f, micro = 0.3f, pup = 46, pupC = 46; } R2;
+struct { float dx = 0, dy = 0, cx = 0, cy = 0, t0 = 0, duree = 1, prochain = 0.6f, micro = 0.3f, pup = 46, pupC = 46; } R2;                      // pupille : remise à celle de la créature au démarrage
 static float hasard(float a, float b) { return a + (b - a) * (esp_random() / 4294967295.f); }
 
 void majRegard2(float t) {
   if (t >= R2.prochain) {
     const float k = A.amplitude / 100.f;
-    float cx, cy;
+    float cx, cy; const bool face = yeuxDeFace();
     if (hasard(0, 1) < 0.35f) {                                                       // vers le passant
-      if (yeuxDeFace()) { cx = hasard(-4, 4); cy = hasard(-4, 3); }                   // yeux devant : droit devant
+      if (face) { cx = 0; cy = hasard(-4, 3); }                                       // fixe la personne : images en miroir, donc 30 images/s
       else { cx = hasard(6, 16); cy = hasard(-8, 2); }                                // yeux sur les côtés : vers le nez
     }
+    else if (face && hasard(0, 1) < 0.7f) { cx = (hasard(0, 1) < 0.5f ? -1 : 1) * hasard(20, 34); cy = hasard(-16, 13); }   // franc coup d'œil sur le côté
+    else if (face) { float a = hasard(0, 6.283f), m = hasard(8, 18); cx = m * cosf(a); cy = m * sinf(a); }                  // petit regard autour
     else { float a = hasard(0, 6.283f), m = hasard(4, 17); cx = m * cosf(a); cy = 0.8f * m * sinf(a); }
-    cx = constrain(cx * k, -24.f, 24.f); cy = constrain(cy * k, -20.f, 20.f);
+    cx = constrain(cx * k, face ? -36.f : -24.f, face ? 36.f : 24.f); cy = constrain(cy * k, -20.f, face ? 18.f : 20.f);
     float amp = hypotf(cx - E.gx, cy - E.gy);
-    R2.dx = E.gx; R2.dy = E.gy; R2.cx = cx; R2.cy = cy; R2.t0 = t; R2.duree = 0.02f + 0.0066f * amp;
+    R2.dx = E.gx; R2.dy = E.gy; R2.cx = cx; R2.cy = cy; R2.t0 = t; R2.duree = face ? 0.03f + 0.0036f * amp : 0.02f + 0.0066f * amp;
     R2.prochain = t + R2.duree + hasard(0.35f, 2.6f) * 100 / A.vivacite; R2.micro = t + R2.duree + hasard(0.15f, 0.5f);
-    if (hasard(0, 1) < 0.18f && E.clign < 0) E.prochainClign = millis();
-    if (hasard(0, 1) < 0.3f) R2.pupC = hasard(40, 54);
+    if (hasard(0, 1) < (!face ? 0.18f : amp > 30 ? 0.35f : 0.15f) && E.clign < 0) E.prochainClign = millis();   // on cligne souvent en changeant franchement de regard
+    if (hasard(0, 1) < 0.3f) R2.pupC = cre().pup + hasard(-cre().dPup, cre().dPup);
   }
   float u = constrain((t - R2.t0) / R2.duree, 0.f, 1.f);
   float k = 1 - (1 - u) * (1 - u) * (1 - u) + 0.08f * sinf(PI * u) * u;
   E.gx = R2.dx + (R2.cx - R2.dx) * k; E.gy = R2.dy + (R2.cy - R2.dy) * k;
   if (t >= R2.micro && u >= 1) {
-    R2.cx += hasard(-1.5f, 1.5f); R2.cy += hasard(-1.2f, 1.2f); R2.dx = R2.cx; R2.dy = R2.cy; R2.micro = t + hasard(0.3f, 1.0f);
+    if (!yeuxDeFace() || R2.cx != 0) R2.cx += hasard(-1.5f, 1.5f);
+    R2.cy += hasard(-1.2f, 1.2f); R2.dx = R2.cx; R2.dy = R2.cy; R2.micro = t + hasard(0.3f, 1.0f);
   }
   R2.pup += (R2.pupC - R2.pup) * 0.04f;
 }
@@ -246,43 +292,73 @@ static void envoyerCommun(int oy, int h, uint16_t* p) {
   ecranG.startWrite(); lgfx::gpio_lo(PIN_CS_D); communEnCours = true;
   ecranG.pushImageDMA(0, oy, 240, h, (const lgfx::swap565_t*)p);
 }
-static void finCommun() { if (communEnCours) { ecranG.waitDMA(); ecranG.endWrite(); lgfx::gpio_hi(PIN_CS_D); communEnCours = false; } }
+static LGFX_Device* dmaRestant = nullptr;                              // dernière bande des deux yeux, encore en route
+static void finCommun() { if (dmaRestant) { finDMA(dmaRestant); dmaRestant = nullptr; } if (communEnCours) { ecranG.waitDMA(); ecranG.endWrite(); lgfx::gpio_hi(PIN_CS_D); communEnCours = false; } }
 
 static bool modeCommun = false;
+// « Modèle d'écran » de l'appli : broches en haut, une carte carrée affiche à l'envers d'une carte ronde (demi-tour des deux écrans).
+// La puce est la même et ne dit rien de la carte : par défaut, un fil BLK branché veut dire carrée (les rondes n'en ont presque jamais).
+enum : uint8_t { ECRAN_AUTO, ECRAN_ROND, ECRAN_CARRE };
+uint8_t modeleEcran = ECRAN_AUTO; bool blkBranche = false;
+bool ecranCarre() { return modeleEcran == ECRAN_AUTO ? blkBranche : modeleEcran == ECRAN_CARRE; }
+static bool detecterBLK() {                                            // une broche libre suit les résistances internes ; l'entrée BLK d'un écran, non
+  pinMode(PIN_BL, INPUT_PULLDOWN); delay(3); const bool tireHaut = digitalRead(PIN_BL);
+  pinMode(PIN_BL, INPUT_PULLUP); delay(3); const bool tireBas = !digitalRead(PIN_BL);     // mesuré : 0,8 V branchée, 3,15 V libre
+  return tireHaut || tireBas;
+}
+static int rotationG() { return (ROTATION_G + (ecranCarre() ? 2 : 0)) & 3; }
+static int rotationD() { return (ROTATION_D + (ecranCarre() ? 2 : 0)) & 3; }
 static void communDebut() {
   if (modeCommun) return;
-  modeCommun = true;
-  ecranG.setRotation(ROTATION_G);                                      // oublie la fenêtre mémorisée : tout sera renvoyé
-  ecranD.setRotation(sensD() != SENS_G ? (((ROTATION_D + 2) & 3) | 4) : ROTATION_D);   // miroir horizontal matériel
+  finCommun(); modeCommun = true;
+  ecranG.setRotation(rotationG());                                     // oublie la fenêtre mémorisée : tout sera renvoyé
+  ecranD.setRotation(sensD() != SENS_G ? (((rotationD() + 2) & 3) | 4) : rotationD());   // miroir horizontal matériel
 }
 static void communFin() {                                              // avant tout dessin séparé d'un écran
   finCommun();
   if (!modeCommun) return;
   modeCommun = false;
-  ecranD.setRotation(ROTATION_D);                                      // rotation normale, fenêtre mémorisée oubliée
-  ecranG.setRotation(ROTATION_G);
+  ecranD.setRotation(rotationD());                                     // rotation normale, fenêtre mémorisée oubliée
+  ecranG.setRotation(rotationG());
+}
+uint32_t nbSoins = 0;
+void soignerEcrans() {                                                 // les deux écrans allumés, aucun envoi en cours après communFin()
+  communFin();
+  ecranG.vitesse(SPI_LENT); ecranD.vitesse(SPI_LENT);
+  ecranG.reveiller(); ecranD.reveiller(); delay(6);                    // 5 ms demandés par la puce
+  ecranG.regler(rotationG()); ecranD.regler(rotationD());
+  ecranG.vitesse(SPI_FREQ); ecranD.vitesse(SPI_FREQ);
+  nbSoins++;
+}
+void choisirEcran(uint8_t m) {                                         // appliqué dès l'image suivante
+  communFin(); modeleEcran = m;
+  ecranG.setRotation(rotationG()); ecranD.setRotation(rotationD());
 }
 // Paramètres d'une image (calculés une fois, lus par le calcul des bandes)
-struct Cadre { int ix, iy, sens, p_in, p_out, n_pup, yh4, yb4, cu0, cu1; };
+struct Cadre { int ix, iy, sens, p_in, p_out, n_pup, yh4, yb4, cu0, cu1, rx, ry; };                 // rx, ry : écart entre les reflets et l'iris
 
 // Calcul d'une bande de lignes [oy, fin) dans buf. En RAM d'instructions (pas de défaut de cache sur le code), coins
 // de l'écran rond sautés, blanc de l'œil lu seulement hors de l'iris opaque, reflets de cornée testés dans leur boîte.
-static void IRAM_ATTR calculerBande(uint16_t* buf, int oy, int fin, const Cadre& c) {
+static void IRAM_ATTR calculerBande(uint16_t* buf, int oy, int fin, const Cadre& c, int x0 = 0, int larg = 240) {
   const int R = TX_R, D = 2 * R;
   const int ix = c.ix, iy = c.iy, p_in = c.p_in, p_out = c.p_out, n_pup = c.n_pup, yh4 = c.yh4, yb4 = c.yb4;
+  const uint8_t* ct = cre().contour; const int CTR[3] = {ct[0], ct[1], ct[2]}; const uint8_t* const BLANC = cre().blanc;
+  int nd[93];                                                           // blanc : les 31 points de la ligne, x 16
   const int a_in = ANN_IN, a_out = ANN_OUT, opq = RAD_OPAQUE, lim_iris = 4 * (R + 1) * (R + 1);
   const unsigned cuw = (unsigned)(c.cu1 - c.cu0);
   for (int y = oy; y < fin; y++) {
-    const int yc4 = 4 * y + 2, v = y - (iy - R), dy2 = 2 * (y - iy) + 1, dy2s = dy2 * dy2;
-    const bool vIn = (unsigned)v < (unsigned)D, vCo = v >= CO_V0 && v <= CO_V1;
-    uint16_t* ligne = buf + (y - oy) * 240; const uint16_t* scl = SCLERE_TEX + y * 240;
-    const uint8_t* irow = IRIS_F + (vIn ? v * D : 0); const uint8_t* crow = CORNEE_M + (vIn ? v * D : 0);
+    const int yc4 = 4 * y + 2, v = y - (iy - R), dy2 = 2 * (y - iy) + 1, dy2s = dy2 * dy2, vr = v - c.ry;
+    const bool vIn = (unsigned)v < (unsigned)D, vCo = vr >= CO_V0 && vr <= CO_V1;
+    uint16_t* ligne = buf + (y - oy) * larg - x0;
+    if (BLANC) { const uint8_t *h0 = BLANC + (y >> 3) * 93, *h1 = h0 + 93; const int f = (y & 7) * 2 + 1; for (int k = 0; k < 93; k++) nd[k] = h0[k] * (16 - f) + h1[k] * f; }
+    const uint8_t* irow = irisRAM + (vIn ? v * IM.pas : 0); const uint8_t* crow = vCo ? corneeRAM + (vr - CO_V0) * (CO_U1 - CO_U0 + 1) - CO_U0 : nullptr;
     for (int x = XA[y], xb = XB[y]; x < xb; x++) {
       const int p4 = PROF4[x], eh4 = yh4 - p4, eb4 = yb4 + p4;
       const int qh = eh4 - yc4 + 4, qb = yc4 - eb4 + 4;                  // indices des paupières (dd + 1 px, en quarts)
-      if (qh >= 8 || qb >= 8) { ligne[x] = LID_PK[min(max(qh, qb), LID_N - 1)]; continue; }   // dans une paupière
+      if (qh >= 8) { ligne[x] = LID_PK[min(qh, LID_N - 1)]; continue; }     // dans la paupière haute, qui passe devant
+      if (qb >= 8 && qh <= 0) { ligne[x] = LIB_PK[min(qb, LID_N - 1)]; continue; }   // dans la basse
       const int dx2 = 2 * (x - ix) + 1, d2 = dx2 * dx2 + dy2s;          // distance au centre de l'iris (x2)²
-      const int u = x - (ix - R);
+      const int u = x - (ix - R), ur = u - c.rx;
       int r, g, b;
       if (d2 < opq) {                                                   // iris opaque (dans la boîte de l'iris)
         if (d2 <= p_in) { r = 3; g = 4; b = 8; }                        // cœur de la pupille
@@ -290,18 +366,19 @@ static void IRAM_ATTR calculerBande(uint16_t* buf, int oy, int fin, const Cadre&
           const Radial& rc = RAD[d2 >> 4]; const int f = irow[u];
           r = min(255, rc.r * f >> 7); g = min(255, rc.g * f >> 7); b = min(255, rc.b * f >> 7);
           const int l = rc.limbe + (rc.limbe >> 7);
-          r += (7 - r) * l >> 8; g += (9 - g) * l >> 8; b += (16 - b) * l >> 8;
+          r += (CTR[0] - r) * l >> 8; g += (CTR[1] - g) * l >> 8; b += (CTR[2] - b) * l >> 8;
           if (d2 < p_out) {                                             // bord adouci de la pupille
             const int pa = PUP_A[min(n_pup - 1, (d2 - p_in) >> 2)] + 1;
             r += (3 - r) * pa >> 8; g += (4 - g) * pa >> 8; b += (8 - b) * pa >> 8;
           }
         }
-        if (vCo && (unsigned)(u - c.cu0) <= cuw) {                     // reflets de cornée (miroir pour l'autre œil)
-          const int m0 = crow[c.sens > 0 ? u : D - 1 - u], m = m0 + (m0 >> 7);
+        if (vCo && (unsigned)(ur - c.cu0) <= cuw) {                     // reflets de cornée (miroir pour l'autre œil)
+          const int m0 = crow[c.sens > 0 ? ur : D - 1 - ur], m = m0 + (m0 >> 7);
           if (m) { r += (255 - r) * m >> 8; g += (255 - g) * m >> 8; b += (255 - b) * m >> 8; }
         }
       } else {
-        unp(scl[x], r, g, b);
+        if (BLANC) { const int *n = nd + (x >> 3) * 3, f = (x & 7) * 2 + 1, e = 16 - f; r = (n[0] * e + n[3] * f) >> 8; g = (n[1] * e + n[4] * f) >> 8; b = (n[2] * e + n[5] * f) >> 8; }
+        else r = g = b = 255;
         if (d2 > a_in && d2 < a_out) {                                  // creux d'ombre autour de l'iris
           const int f = ANN_F[(d2 - a_in) >> 2];
           r = r * f >> 8; g = g * f >> 8; b = b * f >> 8;
@@ -312,23 +389,23 @@ static void IRAM_ATTR calculerBande(uint16_t* buf, int oy, int fin, const Cadre&
             const Radial& rc = RAD[d2 >> 4]; const int f = irow[u];
             int ri = min(255, rc.r * f >> 7), gi = min(255, rc.g * f >> 7), bi = min(255, rc.b * f >> 7);
             const int l = rc.limbe + (rc.limbe >> 7), a = rc.alpha + (rc.alpha >> 7);
-            ri += (7 - ri) * l >> 8; gi += (9 - gi) * l >> 8; bi += (16 - bi) * l >> 8;
+            ri += (CTR[0] - ri) * l >> 8; gi += (CTR[1] - gi) * l >> 8; bi += (CTR[2] - bi) * l >> 8;
             r += (ri - r) * a >> 8; g += (gi - g) * a >> 8; b += (bi - b) * a >> 8;
           }
           if (d2 > p_in && d2 < p_out) {
             const int pa = PUP_A[min(n_pup - 1, (d2 - p_in) >> 2)] + 1;
             r += (3 - r) * pa >> 8; g += (4 - g) * pa >> 8; b += (8 - b) * pa >> 8;
           }
-          if (vCo && (unsigned)(u - c.cu0) <= cuw) {
-            const int m0 = crow[c.sens > 0 ? u : D - 1 - u], m = m0 + (m0 >> 7);
+          if (vCo && (unsigned)(ur - c.cu0) <= cuw) {
+            const int m0 = crow[c.sens > 0 ? ur : D - 1 - ur], m = m0 + (m0 >> 7);
             if (m) { r += (255 - r) * m >> 8; g += (255 - g) * m >> 8; b += (255 - b) * m >> 8; }
           }
         }
       }
       const int s = yc4 - eh4;                                           // ombre sous la paupière haute
       if (s > 0 && s < 92) { const int o = OMBRE[s]; r = r * o >> 8; g = g * o >> 8; b = b * o >> 8; }
-      const int q = max(qh, qb);                                         // bord des paupières (antialiasé)
-      if (q > 0) { const int a = LID_AA[q]; r += (LID_R[q] - r) * a >> 8; g += (LID_G[q] - g) * a >> 8; b += (LID_B[q] - b) * a >> 8; }
+      if (qb > 0) { const int q = min(qb, LID_N - 1), a = LID_AA[q]; r += (LIB_R[q] - r) * a >> 8; g += (LIB_G[q] - g) * a >> 8; b += (LIB_B[q] - b) * a >> 8; }
+      if (qh > 0) { const int a = LID_AA[qh]; r += (LID_R[qh] - r) * a >> 8; g += (LID_G[qh] - g) * a >> 8; b += (LID_B[qh] - b) * a >> 8; }   // bords antialiasés
       ligne[x] = pk(r, g, b);
     }
   }
@@ -372,19 +449,65 @@ static void envoyerImage(int sens, LGFX_Device* ecran, bool lesDeux, void (*calc
 static Cadre cadreR;
 static void bandeRealiste(uint16_t* buf, int oy, int fin) { calculerBande(buf, oy, fin, cadreR); }
 
-void dessinerRealiste(float t, int sens, LGFX_Device* ecran, float haut, float bas, bool lesDeux = false) {
-  tCalc0 = micros();
+static void preparerCadre(Cadre& c, float t, int sens, float haut, float bas) {
   const int R = TX_R, D = 2 * R;
-  Cadre& c = cadreR;
   c.sens = sens;
-  c.ix = 120 - sens * lroundf(E.gx + TX_OFF_X); c.iy = 120 + lroundf(E.gy + TX_OFF_Y);
+  c.ix = 120 - sens * lroundf(regardX(sens) + cre().offX); c.iy = 120 + lroundf(E.gy + cre().offY);
+  c.rx = 120 - sens * lroundf(regardX(sens) * cre().suivi + cre().offX) - c.ix; c.ry = 120 + lroundf(E.gy * cre().suivi + cre().offY) - c.iy;
   const float pup = R2.pup + 1.2f * sinf(t * 2.9f) + 0.6f * sinf(t * 7.3f);
   c.p_in = (int)floorf(4 * (pup - 1) * (pup - 1)); c.p_out = (int)ceilf(4 * (pup + 1) * (pup + 1));
   c.n_pup = min((int)sizeof(PUP_A), ((c.p_out - c.p_in) >> 2) + 1);
   for (int k = 0; k < c.n_pup; k++) PUP_A[k] = min(255L, lroundf(256 * (1 - lisse((sqrtf((float)(c.p_in + 4 * k + 2)) * 0.5f - pup + 1) / 2))));
-  c.yh4 = lroundf(4 * (8 + haut * 284 + 0.35f * E.gy)); c.yb4 = lroundf(4 * (258 - bas * 80 + 0.15f * E.gy));
+  c.yh4 = lroundf(4 * (8 + haut * cre().ferme + 0.35f * E.gy)); c.yb4 = lroundf(4 * (258 - max(bas * 80, cre().monte * lisse((haut - 0.5f) / 0.5f)) + 0.15f * E.gy));
   if (sens > 0) { c.cu0 = CO_U0; c.cu1 = CO_U1; } else { c.cu0 = D - 1 - CO_U1; c.cu1 = D - 1 - CO_U0; }
+}
+void dessinerRealiste(float t, int sens, LGFX_Device* ecran, float haut, float bas, bool lesDeux = false) {
+  tCalc0 = micros(); preparerCadre(cadreR, t, sens, haut, bas);
   envoyerImage(sens, ecran, lesDeux, bandeRealiste);
+}
+// Second cœur : les deux cœurs piochent les lignes de la bande au fur et à mesure (celui qui porte le WiFi est souvent interrompu).
+struct Travail { uint16_t* buf; int oy, fin, xa, larg; };
+static Travail travail; static TaskHandle_t aide = nullptr; static SemaphoreHandle_t aideFinie = nullptr;
+#include <atomic>
+static std::atomic<int> ligneSuivante{0}; static uint32_t lignesAide = 0, lignesTout = 0;
+static int IRAM_ATTR piocher() {
+  int n = 0;
+  for (int y; (y = ligneSuivante.fetch_add(2, std::memory_order_relaxed)) < travail.fin; n += 2)
+    calculerBande(travail.buf + (y - travail.oy) * travail.larg, y, min(y + 2, travail.fin), cadreR, travail.xa, travail.larg);
+  return n;
+}
+#if SOC_CPU_CORES_NUM > 1
+static void tacheAide(void*) { for (;;) { ulTaskNotifyTake(pdTRUE, portMAX_DELAY); lignesAide += piocher(); xSemaphoreGive(aideFinie); } }
+static void bandeADeux(uint16_t* buf, int oy, int fin, int xa, int larg) {
+  if (!aide) { aideFinie = xSemaphoreCreateBinary(); xTaskCreatePinnedToCore(tacheAide, "yeux", 3072, nullptr, 1, &aide, 0); }
+  travail = {buf, oy, fin, xa, larg}; ligneSuivante = oy; lignesTout += fin - oy;
+  if (aide) xTaskNotifyGive(aide);
+  piocher();
+  if (aide) xSemaphoreTake(aideFinie, portMAX_DELAY);
+}
+#else
+static void bandeADeux(uint16_t* buf, int oy, int fin, int xa, int larg) { calculerBande(buf, oy, fin, cadreR, xa, larg); }   // C3 : un seul cœur
+#endif
+// Deux images différentes (regard de côté, clin d'œil) : bandes fines, sans les coins invisibles de l'écran rond, et une bande se calcule
+// toujours pendant que la précédente part. La toute dernière part encore pendant le reste de la boucle (finCommun l'attend).
+void dessinerDeux(float t, float hautG, float basG, float hautD, float basD) {
+  static int iT = 0;
+  if (modeCommun) communFin();
+  const int H = min(24, BANDE / 2); uint32_t t0 = micros();
+  for (int k = 0; k < 2; k++) {
+    LGFX_Device* e = k == 0 ? (LGFX_Device*)&ecranG : (LGFX_Device*)&ecranD;
+    preparerCadre(cadreR, t, k == 0 ? SENS_G : sensD(), k == 0 ? hautG : hautD, k == 0 ? basG : basD);
+    for (int oy = 0; oy < 240; oy += H) {
+      const int fin = min(240, oy + H); int xa = 240, xb = 0;
+      for (int y = oy; y < fin; y++) { xa = min<int>(xa, XA[y]); xb = max<int>(xb, XB[y]); }
+      uint16_t* buf = tampon(iT); iT ^= 1;
+      bandeADeux(buf, oy, fin, xa, xb - xa);
+      const uint32_t t1 = micros(); usCalc += t1 - t0;
+      finCommun();
+      e->startWrite(); e->pushImageDMA(xa, oy, xb - xa, fin - oy, (const lgfx::swap565_t*)buf); dmaRestant = e;
+      t0 = micros(); usEnvoi += t0 - t1;
+    }
+  }
 }
 
 #include "kawaii.h"        // styles « manga » et « chibi »
@@ -393,9 +516,8 @@ void dessinerRealiste(float t, int sens, LGFX_Device* ecran, float haut, float b
 void dessiner(uint32_t t) {
   if (A.style > 0) { dessinerKawaii(t / 1000.f); return; }
   const float bas = 0.25f * E.paupiere + 0.5f * E.sourire;            // clin d'œil : œil gauche seulement, la joue remonte
-  if (E.clin > 0) {
-    dessinerRealiste(t / 1000.f, SENS_G, &ecranG, max(E.paupiere, E.clin), bas + 0.3f * E.clin);
-    dessinerRealiste(t / 1000.f, sensD(), &ecranD, E.paupiere, bas);
+  if (E.clin > 0 || (yeuxDeFace() && lroundf(E.gx) != 0)) {                              // regard de côté : les deux yeux diffèrent
+    dessinerDeux(t / 1000.f, max(E.paupiere, E.clin), bas + 0.3f * E.clin, E.paupiere, bas);
   } else dessinerRealiste(t / 1000.f, SENS_G, &ecranG, E.paupiere, bas, true);     // même image, en miroir
 }
 
@@ -416,10 +538,10 @@ int teinteIdx = TEINTE_YEUX;
 uint8_t teintePerso[3] = {120, 60, 160}, teinteArc[3] = {255, 0, 0};
 
 void couleurYeux(uint8_t* c) {
-  if (teinteIdx >= 0) for (int i = 0; i < 3; i++) c[i] = TEINTE_RGB[teinteIdx][3 + i];
+  if (teinteIdx >= 0) for (int i = 0; i < 3; i++) c[i] = cre().teintes[teinteIdx][3 + i];
   else memcpy(c, teinteIdx == TEINTE_ARC ? teinteArc : teintePerso, 3);
 }
-void choisirTeinte(int i) { teinteIdx = constrain(i, 0, NB_TEINTES - 1); appliquerTeinte(TEINTE_RGB[teinteIdx]); }
+void choisirTeinte(int i) { teinteIdx = constrain(i, 0, NB_TEINTES - 1); appliquerTeinte(cre().teintes[teinteIdx]); }
 void choisirRGB(uint8_t r, uint8_t g, uint8_t b) {
   teinteIdx = TEINTE_PERSO; teintePerso[0] = r; teintePerso[1] = g; teintePerso[2] = b; teinteRGB(r, g, b);
 }
@@ -436,7 +558,19 @@ void majArcEnCiel(uint32_t t) {                                        // arc-en
 }
 void choisirArcEnCiel() { teinteIdx = TEINTE_ARC; majArcEnCiel(millis()); }
 void cligner() { if (E.clign < 0) E.prochainClign = millis(); }
+uint16_t nbClins = 0;                                                  // clins d'œil spontanés depuis le démarrage (/etat)
 void clinDoeil() { if (!E.clinEnCours) { E.clinEnCours = true; E.tClin = millis(); } }
+// Clin d'œil spontané, rare : toutes les 45 à 120 s (caractère normal), seulement regard droit devant et yeux ouverts, comme adressé
+// à quelqu'un. Pas pour une créature aux yeux sur les côtés : on n'en voit qu'un, ce serait un clignement raté.
+static void clinSpontane(uint32_t t, float repos) {
+  static uint32_t prochain = 0;
+  if (!prochain) prochain = t + random(45000, 120000) * 100 / A.clignement;
+  if (!yeuxDeFace() || (int32_t)(t - prochain) < 0) return;
+  if (E.clign >= 0 || E.clinEnCours || repos > 0 || fabsf(E.gx) > 3 || fabsf(E.gy) > 6) return;    // attend le bon moment
+  clinDoeil(); nbClins++; prochain = t + random(45000, 120000) * 100 / A.clignement;
+  if ((int32_t)(E.prochainClign - t) < 1100) E.prochainClign = t + 1100;                            // ni clignement ni coup d'œil pendant le clin
+  R2.prochain = max(R2.prochain, t / 1000.f + 0.9f);
+}
 
 // ------------------------------------------------------------------ ouverture / fermeture des yeux
 void fermerYeux() {                                                    // paupières qui se ferment, puis écrans éteints
@@ -445,7 +579,7 @@ void fermerYeux() {                                                    // paupi�
   luminosite(0); communFin(); ecranG.sleep(); ecranD.sleep();
 }
 void ouvrirYeux() {
-  ecranG.wakeup(); ecranD.wakeup();
+  ecranG.wakeup(); ecranD.wakeup(); soignerEcrans();
   E.paupiere = 1; E.clign = 0; E.tClign = millis() - 110;              // les paupières s'ouvrent (fin d'un clignement)
   dessiner(millis()); luminosite(E.lum); E.sourire = 1;
 }
@@ -459,18 +593,22 @@ void allumerYeux(bool on) {
   if (!avant && yeuxVisibles()) ouvrirYeux();
 }
 
-#include "nez.h"
 
 // ------------------------------------------------------------------ réglages gardés en mémoire (NVS)
 #include <Preferences.h>
 static Preferences prefs;
 
+#include "nez.h"
+
 void sauver() {
   prefs.putChar("teinte", teinteIdx); prefs.putBytes("perso", teintePerso, 3); prefs.putUChar("lum", E.lum);
   prefs.putBool("yeux", E.yeuxOn);
-  prefs.putBool("nez", N.on); prefs.putUChar("nez_e", N.effet); prefs.putUChar("nez_l", N.lum);
-  uint8_t c[3] = {N.r, N.g, N.b}; prefs.putBytes("nez_c", c, 3);
   prefs.putUChar("carac", A.caractere); prefs.putUChar("style", A.style);
+  prefs.putUChar("ecran", modeleEcran);
+  if (cre().nez) {
+    prefs.putBool("nez", N.on); prefs.putUChar("nez_e", N.effet); prefs.putUChar("nez_l", N.lum);
+    uint8_t c[3] = {N.r, N.g, N.b}; prefs.putBytes("nez_c", c, 3);
+  }
 }
 
 #include "progression.h"   // progression des mises à jour sur les yeux
@@ -483,23 +621,23 @@ void sauver() {
 
 void charger() {
   prefs.begin("renne", false);
-  accesCharger();                                                      // en premier : reconnaît un appareil déjà réglé
+  if (!prefs.isKey("ecran")) prefs.putUChar("ecran", prefs.isKey("pa_mdp") || appareilConnu() ? ECRAN_ROND : ECRAN_AUTO);   // réglé avant la 1.11 : il ne se retourne pas
+  modeleEcran = min<uint8_t>(prefs.getUChar("ecran", ECRAN_AUTO), ECRAN_CARRE);
+  accesCharger(); gardeCharger();                                                      // en premier : reconnaît un appareil déjà réglé
   reseauCharger(); programmeCharger();
   langue = prefs.getUChar("langue", 0) % 3;
   choisirCaractere(prefs.getUChar("carac", CARACTERE)); A.style = prefs.getUChar("style", STYLE_YEUX) % NB_STYLES;
   if (!prefs.isKey("teinte")) return;                                  // premier démarrage : valeurs de config.h
   teinteIdx = prefs.getChar("teinte", TEINTE_YEUX); prefs.getBytes("perso", teintePerso, 3);
   E.lum = prefs.getUChar("lum", LUMINOSITE); E.yeuxOn = prefs.getBool("yeux", true);
-  N.on = prefs.getBool("nez", NEZ_ALLUME); N.effet = prefs.getUChar("nez_e", NEZ_EFFET) % NB_NEZ_EFFETS;
-  N.lum = prefs.getUChar("nez_l", NEZ_LUMINOSITE);
+  N.on = prefs.getBool("nez", NEZ_ALLUME); N.effet = prefs.getUChar("nez_e", NEZ_EFFET) % NB_NEZ_EFFETS; N.lum = prefs.getUChar("nez_l", NEZ_LUMINOSITE);
   uint8_t c[3]; if (prefs.getBytes("nez_c", c, 3) == 3) { N.r = c[0]; N.g = c[1]; N.b = c[2]; }
 }
 
 // ------------------------------------------------------------------ veille profonde
 void dormir(bool reveilPIR, uint32_t secondes = 0) {                   // seul (sans réseau ni point d'accès), batterie basse,
   if (yeuxVisibles()) fermerYeux();                                    // ou hors des plages horaires
-  finCommun();
-  majNez(millis(), false);
+  finCommun(); majNez(millis(), false);
   ledcDetach(PIN_BL); pinMode(PIN_BL, OUTPUT); digitalWrite(PIN_BL, LOW);
   gpio_hold_en((gpio_num_t)PIN_BL);
 #if CONFIG_IDF_TARGET_ESP32 || CONFIG_IDF_TARGET_ESP32S3
@@ -533,6 +671,7 @@ void ecranTest() {
       img.pushSprite(k == 0 ? (LGFX_Device*)&ecranG : (LGFX_Device*)&ecranD, 0, oy);
     }
   delay(LOGO_S * 1000);
+  soignerEcrans();                                       // l'alimentation est stable depuis longtemps
   static const char* const LETTRES[3][2] = {{"G/L", "D/R"}, {"G", "D"}, {"L", "R"}};   // langue inconnue : les deux
   for (int k = 0; k < 2; k++) {
     for (int oy = 0; oy < 240; oy += BANDE) {
@@ -554,15 +693,19 @@ void setup() {
   const esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   const bool reveilParPIR = cause == ESP_SLEEP_WAKEUP_EXT0 || cause == ESP_SLEEP_WAKEUP_GPIO;
   const bool reveil = reveilParPIR || cause == ESP_SLEEP_WAKEUP_TIMER;
+  blkBranche = detecterBLK();                                          // avant que la broche ne pilote le rétroéclairage
   ledcAttach(PIN_BL, 5000, 8); luminosite(0);
-  majNez(0, false);
-  pinMode(PIN_RST, OUTPUT); digitalWrite(PIN_RST, LOW); delay(20); digitalWrite(PIN_RST, HIGH); delay(120);
+  for (int cs : {PIN_CS_G, PIN_CS_D}) { lgfx::gpio_hi(cs); lgfx::pinMode(cs, lgfx::pin_mode_t::output); }   // tenus hauts avant tout : chaque écran n'écoute que ses ordres
+  pinMode(PIN_RST, OUTPUT); digitalWrite(PIN_RST, LOW);
+  if (esp_reset_reason() == ESP_RST_POWERON || esp_reset_reason() == ESP_RST_BROWNOUT) delay(300);   // branchement : le courant se stabilise, écrans tenus à zéro
+  delay(20); digitalWrite(PIN_RST, HIGH); delay(120);
   ecranG.init(); ecranD.init();
-  ecranG.setRotation(ROTATION_G); ecranD.setRotation(ROTATION_D);
   img.setColorDepth(16); img.setPsram(false);
-  for (int h : {240, 120, 80, 60, 40}) if (img.createSprite(240, h)) { BANDE = h; break; }    // le plus grand sprite possible
+  for (int h : {60, 40}) if (img.createSprite(240, h)) { BANDE = h; break; }    // bandes fines : la mémoire libérée sert aux textures (enRAM)
   charger();
-  preparerStyle2();
+  soignerEcrans();                                                     // réglages envoyés une seconde fois, puis pleine vitesse
+  preparerStyle2(); R2.pup = R2.pupC = cre().pup;
+  majNez(0, false);
   if (teinteIdx >= 0) choisirTeinte(teinteIdx);
   else if (teinteIdx == TEINTE_ARC) choisirArcEnCiel();
   else choisirRGB(teintePerso[0], teintePerso[1], teintePerso[2]);
@@ -582,6 +725,7 @@ void setup() {
                 (unsigned long)getCpuFrequencyMhz(), (unsigned long)(ESP.getFreeHeap() / 1024), BANDE, vbat_mV(), reseauConfigure() ? W.ssid.c_str() : "non", paActif() ? nomWifi().c_str() : "non");
   accesDemarrer();
 }
+
 
 void loop() {
   static uint32_t dernier = 0, controleBatt = 0;
@@ -613,7 +757,7 @@ void loop() {
     if (avant) fermerYeux();
   }
 #endif
-  if (seul && programmeVoulu() == 0 && !E.yeuxOn && !N.on)             // hors plage horaire : dort jusqu'au prochain allumage
+  if (seul && programmeVoulu() == 0 && !E.yeuxOn && !(cre().nez && N.on))             // hors plage horaire : dort jusqu'au prochain allumage
     dormir(PIN_PIR >= 0, secondesAvantAllumage());
   if (E.sourire > 0) E.sourire = max(0.f, E.sourire - 0.01f);
   if (PIN_VBAT >= 0 && t - controleBatt > 60000) {
@@ -625,15 +769,19 @@ void loop() {
   majArcEnCiel(t);
   majRegard2(t / 1000.f);
   majPaupieres(t, repos);
+  clinSpontane(t, repos);
   if (E.clinEnCours) {                                                 // clin d'œil : 120 ms fermeture, 180 ms tenu, 220 ms ouverture
     uint32_t d = t - E.tClin;
     if (d < 120) E.clin = lisse(d / 120.f); else if (d < 300) E.clin = 1;
     else if (d < 520) E.clin = 1 - lisse((d - 300) / 220.f); else { E.clin = 0; E.clinEnCours = false; }
   }
   dessiner(t);
+  static uint32_t tSoin = 0;                                           // 0 : dès le premier clignement après l'allumage
+  if (SOIN_ECRANS_MS && E.paupiere > 0.95f && (!tSoin || millis() - tSoin > SOIN_ECRANS_MS)) { tSoin = millis(); soignerEcrans(); }   // paupières fermées : rien à voir
   static uint32_t nImages = 0, tCompte = 0;
   extern float imagesParSeconde;                            // cadence affichée sur le port série toutes les 10 s
-  if (++nImages, millis() - tCompte > 10000) { imagesParSeconde = nImages * 1000.f / (millis() - tCompte);
-    Serial.printf("%.1f images/s (calcul %lu ms, envoi %lu ms par image)\n", nImages * 1000.f / (millis() - tCompte),
+  if (++nImages, millis() - tCompte > 5000) { msCalc = usCalc / 1000.f / nImages; msEnvoi = usEnvoi / 1000.f / nImages; imagesParSeconde = nImages * 1000.f / (millis() - tCompte);
+    reseauJournal();
+    Serial.printf("%.1f images/s, écrans réglés %lu fois (calcul %lu ms, envoi %lu ms par image)\n", nImages * 1000.f / (millis() - tCompte), (unsigned long)nbSoins,
                   (unsigned long)(usCalc / 1000 / nImages), (unsigned long)(usEnvoi / 1000 / nImages)); usCalc = usEnvoi = 0; nImages = 0; tCompte = millis(); }
 }

@@ -23,13 +23,14 @@ static bool paOn = false, srvOn = false, majEnCours = false;
 static uint32_t tDernierUsage = 0, tRedemarrer = 0;
 
 bool paActif() { return paOn; }
-int paClients() { return paOn ? WiFi.softAPgetStationNum() : 0; }
+int paClients() {
+  return paOn ? WiFi.softAPgetStationNum() : 0; }
 bool paMiseAJour() { return majEnCours; }
 
 static void envoyerEtat() {
   if (X.maison || (paOn && srv.client().localIP() == WiFi.softAPIP())) appliOuverte = true;   // demandé par la page elle-même, pas par les sondes du téléphone
   JsonDocument d;
-  d["nom"] = nomAppareil(); d["creature"] = CREATURES[PR.creature].nom; d["hote_local"] = nomReseau(); d["wifi"] = nomWifi();
+  d["nom"] = nomAppareil(); d["creature"] = CREATURES[PR.creature].nom; d["soins"] = nbSoins; d["hote_local"] = nomReseau(); d["wifi"] = nomWifi();
   d["langue"] = langue == 1 ? "fr" : langue == 2 ? "en" : "";
   JsonArray st = d["styles"].to<JsonArray>(); for (int i = 0; i < NB_STYLES; i++) st.add(STYLES[i]);
   JsonArray cr = d["creatures"].to<JsonArray>(); for (int i = 0; i < NB_CREATURES; i++) if (i < CREATURES_APPLI || i == PR.creature) cr.add(CREATURES[i].nom); d["version"] = VERSION_RENNE; d["credit"] = CREDIT_LIGNE; d["carte"] = CARTE_NOM; d["depot"] = DEPOT_GITHUB;
@@ -43,10 +44,11 @@ static void envoyerEtat() {
   JsonArray t = d["teintes"].to<JsonArray>();
   for (int i = 0; i < NB_TEINTES; i++) {
     JsonObject o = t.add<JsonObject>(); o["n"] = TEINTE_NOM[i];
-    JsonArray c = o["c"].to<JsonArray>(); for (int k = 3; k < 6; k++) c.add(TEINTE_RGB[i][k]);
+    JsonArray c = o["c"].to<JsonArray>(); for (int k = 3; k < 6; k++) c.add(cre().teintes[i][k]);
   }
   JsonArray e = d["effets"].to<JsonArray>(); for (int i = 0; i < NB_NEZ_EFFETS; i++) e.add(NEZ_EFFETS[i]);
   if (PIN_VBAT >= 0) d["batterie"] = vbat_mV();
+  d["rssi"] = WiFi.RSSI(); d["duree_s"] = millis() / 1000;
   d["ips"] = roundf(imagesParSeconde * 10) / 10; d["memoire"] = ESP.getFreeHeap(); d["bloc"] = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);   // diagnostic : RAM libre
   d["pa_min"] = batterieExterne() ? 0 : PA_DUREE_MIN; d["pa"] = paOn;
   String out; serializeJson(d, out);
@@ -71,6 +73,8 @@ static void portail() {                                               // toute a
   srv.send(302, "text/plain", "");
 }
 
+#include "garde.h"          // qui a le droit de piloter l'appareil
+
 static void scanner() {                                               // réseaux WiFi visibles, du plus fort au plus faible
   int n = WiFi.scanNetworks(false, false);
   JsonDocument d; JsonArray a = d.to<JsonArray>();
@@ -86,12 +90,14 @@ static void scanner() {                                               // réseau
 
 static void demarrerServeur() {
   if (srvOn) return;
+  static bool pose = false; if (!pose) { pose = true; gardeInstaller(srv); }
   srv.on("/", HTTP_GET, [] { srv.sendHeader("Cache-Control", "no-store"); srv.sendHeader("Content-Encoding", "gzip");
                                srv.send_P(200, "text/html", (const char*)PAGE_WEB_GZ, sizeof PAGE_WEB_GZ); });
   srv.on("/etat", HTTP_GET, envoyerEtat);
   srv.on("/icone.png", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/png", (const char*)ICONE_PNG, sizeof ICONE_PNG); });
   srv.on("/renne.webp", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/webp", (const char*)RENNE_WEBP, sizeof RENNE_WEBP); });
-  srv.on("/icone.svg", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/svg+xml", ICONE_SVG); });
+  srv.on("/icone.svg", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.sendHeader("Content-Encoding", "gzip"); srv.send_P(200, "image/svg+xml", (const char*)ICONE_SVG_GZ, sizeof ICONE_SVG_GZ); });
+  srv.on("/logo.svg", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.sendHeader("Content-Encoding", "gzip"); srv.send_P(200, "image/svg+xml", (const char*)LOGO_SVG_GZ, sizeof LOGO_SVG_GZ); });
   srv.on("/yeux", HTTP_POST, [] { commande(commandeYeux); });
   srv.on("/nez", HTTP_POST, [] { commande(commandeNez); });
   srv.on("/anim", HTTP_POST, [] { commande(commandeAnim); });
@@ -108,6 +114,7 @@ static void demarrerServeur() {
   srv.on("/scan", HTTP_GET, scanner);
   srv.on("/reseau", HTTP_POST, [] {                                   // nouveaux réglages : redémarrage dans 1,5 s
     JsonDocument d; if (!lire(d)) return;
+    if (parWifiAppareil(srv) && strlen(d["ssid"] | "")) gardeMiseEnService();    // ce téléphone sera reconnu tout seul sur le WiFi de la maison
     reseauSauver(d.as<JsonVariantConst>()); srv.send(200, "text/plain", "OK"); tRedemarrer = millis() | 1;
   });
   srv.on("/usine", HTTP_POST, [] {                                    // corps « EFFACER » exigé : jamais par accident
@@ -125,7 +132,9 @@ static void demarrerServeur() {
     majEnCours = false;
     progressionFin(false);
   }, [] {
-    HTTPUpload& u = srv.upload();
+    HTTPUpload& u = srv.upload();                                      // appelé pendant la réception, avant la garde commune : vérifié ici
+    if (u.status == UPLOAD_FILE_START) G.envoiPermis = envoiAutorise(srv);
+    if (!G.envoiPermis) return;
     if (u.status == UPLOAD_FILE_START) { majEnCours = true; progressionDebut(); Update.begin(UPDATE_SIZE_UNKNOWN); }
     else if (u.status == UPLOAD_FILE_WRITE) {
       Update.write(u.buf, u.currentSize);
@@ -142,7 +151,7 @@ static void demarrerServeur() {
 
 void paDemarrer() {
 #if PA_ACTIF
-  WiFi.softAP(nomWifi().c_str(), X.mdp.c_str(), 6, 0, 4);
+  WiFi.softAP(nomWifi().c_str(), X.mdp.c_str(), canalMaison(), 0, 4);
   delay(100);
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 4, 2)
   WiFi.AP.enableDhcpCaptivePortal();                                 // option DHCP 114 : le téléphone ouvre la page dès la connexion

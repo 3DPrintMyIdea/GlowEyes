@@ -102,7 +102,7 @@ After that, updates are installed **from the app**, no cable needed.
 ## 4. First power-up
 
 For 4 seconds, each screen shows a **green arrow** and a letter, **L** (left eye) or **R** (right eye). Until the app has been opened once from a phone, the screens show **G/L** and **D/R** (French and English letters together); after that, only the letter of your phone's language.
-- **The arrow must point to the top of the head.** If not, turn the screen in its socket (or change `ROTATION_G` / `ROTATION_D` in config.h).
+- **The arrow must point to the top of the head.** If it points down, pick the other **Screen model** (round or square board) in the app settings, 1.11 and later. A new device picks "square board" by itself when a BLK wire is connected: with a round 8-pin screen, choose "round board". If it lies on its side, turn the screen in its socket (or change `ROTATION_G` / `ROTATION_D` in config.h).
 - **The letter L (or G/L) must show in the creature's left eye.** If not, swap the two CS wires, or swap the two screens.
 - On a creature with side eyes (reindeer), both eyes glance **towards the muzzle** together. If they glance backwards, swap the two screens.
 
@@ -116,20 +116,53 @@ Each device has its own WiFi: a name like **GlowEyes-7F3A** and a random passwor
 The eyes come alive as soon as the app is open, or after 3 minutes if no phone connects. Until a phone has connected once, the QR code comes back at every start.
 
 - **To see the QR code again**: switch off and on 3 times in a row, leaving it on for less than 5 seconds each time. It stays on screen for 2 minutes.
-- **Once the home WiFi is set**: at every start, the left eye shows a QR code that opens the app, for 8 seconds. Your phone must be on the home WiFi.
+- **Once the home WiFi is set**: at every start, the left eye shows a QR code that opens the app, for 8 seconds, with no code to type (1.11 and later). Your phone must be on the home WiFi.
 - **No screens connected**: the WiFi name and password are printed on the serial console (115200 baud), for example the one on the install page. Press Enter to show them again.
-- **Updating from a version before 1.10**: a device that was already set up keeps its WiFi name and the password **gloweyes**.
+- **Updating from a version before 1.10**: a device that was already set up keeps its WiFi name and the password **gloweyes**. That password is the same on every older device: to get your own, reinstall the `-complete` file (next point), then set the device up again.
 - **Reinstalling the `-complete` file** erases the settings, so the device creates a new password.
 
 The app has four tabs:
 - **Eyes**: on/off, iris colour (8 colours, any custom colour or **rainbow**), style (realistic, manga or chibi), mood (calm, normal, lively), brightness, Blink and Wink buttons.
 - **Nose**: colour, brightness and effects (steady, pulse, blink, flicker, rainbow).
-- **Schedule**: up to 6 automatic on/off time slots, with week days.
-- **Settings**: creature name, home WiFi, Home Assistant, updates.
+- **Schedule**: up to 6 automatic on/off time slots, with week days. Changes are saved by themselves.
+- **Settings**: creature name and language, home WiFi and Home Assistant, screen model, power bank and updates. Tap a line to open it.
+
+### The app on your home WiFi
 
 Once the home WiFi is set, the app also opens at **http://\<name\>.local** (for example `http://gloweyes.local`, or the name you gave your creature), without switching WiFi.
 
-**Home Assistant**: set the MQTT server in the Settings tab. The creature shows up by itself: Eyes and Nose lights, Blink and Wink buttons, style, mood, schedule and firmware update.
+**Since version 1.11 the app is protected**: someone else on your WiFi can no longer control the creature without seeing it. Each phone or computer gets recognised once:
+1. Open the app: the "First visit" screen appears.
+2. Tap **Show the code**: a 6-digit code shows on both eyes, 3 digits on top and 3 below, for 90 seconds. Nothing to unplug.
+3. Type it. That's it, this device won't be asked again.
+
+Good to know:
+- The phone used to set the home WiFi is recognised by itself if it opens the app within 10 minutes.
+- **Can't see the eyes?** Tap "Use the password": it is the one of the creature's own WiFi, not of your home WiFi.
+- **On the creature's own WiFi**, no code is needed: its password is enough. This is the way in if a screen is broken.
+- The code is asked again if you clear the browser data, switch browsers, or go from the `.local` address to the IP address.
+
+### Updates
+
+Settings tab, **Update**: the app looks for the latest version and installs it, and the eyes show the progress. Home WiFi is needed. Your settings are kept.
+
+**Coming from 1.10 or an older version:**
+- Nothing to redo: name, WiFi, password, colours, schedule and Home Assistant are kept.
+- After the update, **the first phone that opens the app within 10 minutes is recognised by itself**. The others go once through the code shown on the eyes.
+- If a page left open says "Offline", reload it.
+- A power cut during an update is harmless: the previous version stays in place, just start again.
+
+### Home Assistant
+
+Set the MQTT server in the Settings tab. The creature shows up by itself: Eyes and Nose lights, Blink and Wink buttons, style, mood, schedule and firmware update. No code is asked there.
+
+**For tinkerers, since 1.11**: commands sent straight to the creature's address (scripts, `rest_command`) and the app shown inside a Home Assistant "Webpage" card are refused. Use the MQTT entities instead. Wireless upload from PlatformIO needs the device password: `upload_protocol = espota` and `upload_flags = --auth=<password>`.
+
+### Something wrong?
+
+- **A mirrored, scrambled or wrongly coloured eye after plugging in**: since 1.11, the screens recover by themselves within 30 seconds. If it stays, it is a wire, a plug or the screen: swap the two screens to see if the fault follows.
+- **The eyelids close from the bottom up**: pick the other **Screen model** in the Settings.
+- **The app stops answering after unplugging and plugging back in**: wait a minute, the creature reconnects by itself. With several WiFi access points of the same name, it joins the closest one.
 
 ## 6. Fitting the eyes into your creature
 

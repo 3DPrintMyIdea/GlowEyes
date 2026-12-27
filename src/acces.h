@@ -29,6 +29,7 @@ static struct {
   bool rappel = false;                   // 3 allumages rapides : accès réaffichés
   bool affiche = false, compte = false;
   bool etapePage = false, pageVue = false;   // second QR code affiché, déjà montré
+  bool codeDemande = false, codeVu = false;  // code à 6 chiffres demandé par l'appli, affiché
   bool attendMaison = false, maison = false;   // QR code de l'appli sur le WiFi de la maison : attendu, affiché
   uint32_t tAffiche = 0, tConsole = 0, tTelephone = 0, tDebut = 0;
   int secondes = -1;                     // décompte affiché
@@ -39,27 +40,36 @@ bool appliOuverte = false;                               // la page tourne sur u
 
 bool paActif();                                          // web.h
 
+const char* accesMdp() { return X.mdp.c_str(); }
+
 String nomWifi() {
   if (!X.suffixe) return PR.nom;
   String s = MAC6.substring(2); s.toUpperCase();
   return PR.nom + "-" + s;
 }
 
-static String mdpHasard() {                              // 10 signes sur 31, sans ceux qui se confondent (0 o, 1 i l) : ≈ 49 bits
+String gardeCodeYeux(); bool gardeCodeAttendu(); void gardeCodeOublier();         // garde.h : code à 6 chiffres
+String gardeCodeQR();                                    // garde.h : code provisoire du QR code de la maison
+
+static String mdpHasard(bool radio = false) {                              // 10 signes sur 31, sans ceux qui se confondent (0 o, 1 i l) : ≈ 49 bits
   static const char SIGNES[] = "abcdefghjkmnpqrstuvwxyz23456789";
   String s;
-  bootloader_random_enable();                            // vrai hasard même radio éteinte ; à couper avant de lancer le WiFi
+  if (!radio) bootloader_random_enable();                // vrai hasard même radio éteinte ; à couper avant de lancer le WiFi
   while (s.length() < 10) { const uint8_t r = esp_random() >> 24; if (r < 248) s += SIGNES[r % 31]; }   // 248 = 8 x 31 : tirage égal
-  bootloader_random_disable();
+  if (!radio) bootloader_random_disable();
   return s;
+}
+
+bool appareilConnu() {                                   // déjà réglé par une version d'avant la 1.10
+  for (const char* c : {"teinte", "langue", "nom", "w_ssid", "p_on", "carac", "alim_ext"}) if (prefs.isKey(c)) return true;
+  return false;
 }
 
 void accesCharger() {                                    // avant le WiFi, réglages ouverts
   X.mdp = prefs.getString("pa_mdp", "");
   if (X.mdp.length() >= 8) { X.suffixe = prefs.getBool("pa_suf", true); X.vu = prefs.getBool("pa_vu", false); }
   else {
-    bool ancien = false;                                 // réglages d'une version précédente : on ne change rien pour son propriétaire
-    for (const char* c : {"teinte", "langue", "nom", "w_ssid", "p_on", "carac", "alim_ext"}) if (prefs.isKey(c)) ancien = true;
+    const bool ancien = appareilConnu();                 // réglages d'une version précédente : on ne change rien pour son propriétaire
     X.mdp = ancien ? String(PA_MDP_ANCIEN) : strlen(PA_MDP) >= 8 ? String(PA_MDP) : mdpHasard();
     X.suffixe = !ancien;
     X.vu = ancien && !(prefs.isKey("anim") && !prefs.isKey("carac"));   // 1.4.1 et avant : WiFi GlowDeer / glowdeer, qui change ici : on l'affiche
@@ -187,17 +197,35 @@ static void accesMontrerPage() {                         // étape 2 : ouvrir l'
     {ip, 126, true, TFT_WHITE}});
 }
 
-static void accesMontrerMaison() {                       // le nom .local dans le QR code (il ne change jamais), l'IP en clair en secours
+static void accesMontrerMaison() {                       // le nom .local dans le QR code (il ne change jamais) et un code provisoire qui ouvre l'appli, l'IP en clair en secours
   X.maison = true; appliOuverte = false;
   const String ip = WiFi.localIP().toString(), nom = nomReseau() + ".local";
-  accesEcrans("http://" + nom, {{langue == 1 ? "Appli" : "App", 56, true, TFT_GREEN},
+  accesEcrans("http://" + nom + "/#k=" + gardeCodeQR(), {{langue == 1 ? "Appli" : "App", 56, true, TFT_GREEN},
     {nom, 100, true, TFT_WHITE}, {ip, 136, false, 0xBDF7}});
+}
+
+void accesDemanderCode() { X.codeDemande = true; }       // garde.h : affiché au prochain tour de boucle
+
+static void accesMontrerCode() {                         // 3 chiffres au-dessus, 3 en dessous, sur les deux yeux : lisible même bordé par les paupières
+  if (!img.getBuffer()) return;
+  communFin();
+  ecranG.wakeup(); ecranD.wakeup();
+  const String c = gardeCodeYeux(), l[2] = {c.substring(0, 3), c.substring(3)};
+  for (int oy = 0; oy < 240; oy += BANDE) {
+    img.fillScreen(TFT_BLACK);
+    img.setFont(&fonts::Font4); img.setTextSize(3); img.setTextColor(TFT_WHITE); img.setTextDatum(textdatum_t::middle_center);
+    for (int k = 0; k < 2; k++) img.drawString(l[k], 120, 84 + 78 * k - oy);
+    img.setTextSize(1);
+    img.pushSprite(&ecranG, 0, oy); img.pushSprite(&ecranD, 0, oy);
+  }
+  luminosite(max<int>(E.lum, 120));
+  X.affiche = X.maison = X.codeVu = true; X.attendMaison = false; X.tAffiche = millis();
 }
 
 void accesFin() {                                        // retour aux yeux (ou au noir s'ils sont éteints)
   if (!X.affiche) return;
   if (!X.maison) { X.recuTraite = telephoneRecu; X.rappel = false; }     // ce téléphone a eu son QR code
-  X.affiche = X.maison = false; X.tVisite = 0;
+  X.affiche = X.maison = X.codeVu = false; X.tVisite = 0;
   if (yeuxVisibles()) ouvrirYeux();
   else { luminosite(0); ecranG.sleep(); ecranD.sleep(); }
 }
@@ -214,6 +242,11 @@ bool accesBoucle(uint32_t t) {                           // vrai tant que les ac
   bool entree = false;
   while (Serial.available()) { const int c = Serial.read(); if (c == '\n' || c == '\r') entree = true; }
   if (entree || (!X.vu && paActif() && t - X.tConsole > 15000)) accesConsole();
+  if (X.codeDemande) { X.codeDemande = false; if (!X.codeVu) accesMontrerCode(); }
+  if (X.codeVu) {
+    if (gardeCodeAttendu()) return true;
+    accesFin(); return false;                            // tapé, épuisé ou périmé : retour des yeux
+  }
   if (X.attendMaison) {
     if (!yeuxVisibles() || t > 25000) X.attendMaison = false;                     // yeux éteints, ou WiFi trop long à venir : tant pis
     else if (reseauConnecte()) { X.attendMaison = false; accesMontrerMaison(); }

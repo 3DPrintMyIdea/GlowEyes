@@ -32,7 +32,7 @@ void remplirYeux(JsonObject d) {
   d["effect"] = teinteIdx >= 0 ? TEINTE_NOM[teinteIdx] : teinteIdx == TEINTE_ARC ? "arc-en-ciel" : "personnalisée";
 }
 
-// animation : {"caractere": 0..2 ou "calme" | "normal" | "vif", "style": 0..2 ou "réaliste" | "manga" | "chibi"}
+// animation : {"caractere": 0..2 ou "calme" | "normal" | "vif", "style": 0..2 ou "réaliste" | "manga" | "chibi", "ecran": "auto" | "rond" | "carre"}
 void etatAnim();
 void commandeAnim(JsonVariantConst d) {
   if (d["caractere"].is<int>()) choisirCaractere(d["caractere"].as<int>());
@@ -40,12 +40,14 @@ void commandeAnim(JsonVariantConst d) {
     for (int i = 0; i < NB_CARACTERES; i++) if (strcmp(d["caractere"], CARACTERES[i].nom) == 0) choisirCaractere(i);
   if (d["style"].is<int>()) A.style = constrain(d["style"].as<int>(), 0, NB_STYLES - 1);
   else if (d["style"].is<const char*>()) for (int i = 0; i < NB_STYLES; i++) if (strcmp(d["style"], STYLES[i]) == 0) A.style = i;
+  if (d["ecran"].is<const char*>()) { const char* e = d["ecran"]; choisirEcran(!strcmp(e, "carre") ? ECRAN_CARRE : !strcmp(e, "rond") ? ECRAN_ROND : ECRAN_AUTO); }
   R2.prochain = 0;                                                      // nouveau regard tout de suite
   sauver(); etatAnim();
 }
 
 void remplirAnim(JsonObject d) {
   d["caractere"] = A.caractere; d["caractere_nom"] = CARACTERES[A.caractere].nom; d["style"] = A.style; d["style_nom"] = STYLES[A.style];
+  d["ecran"] = ecranCarre() ? "carre" : "rond"; d["ecran_auto"] = modeleEcran == ECRAN_AUTO;
 }
 
 void remplirNez(JsonObject d) {

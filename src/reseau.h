@@ -10,9 +10,11 @@
 //   switch Programmation horaire, update Firmware (mise à jour depuis GitHub)
 //   binary_sensor Passage (si PIN_PIR), sensor Batterie (si PIN_VBAT)
 #pragma once
+#include <ping/ping_sock.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoOTA.h>
+const char* accesMdp();              // acces.h : mot de passe de l'appareil
 #include <ESPmDNS.h>
 #include <esp_mac.h>
 #if __has_include("secrets.h")
@@ -55,11 +57,14 @@ static String ID, BASE, MAC6;                            // MAC6 : fin de la vra
 static uint32_t tEssai = 0, tPerte = 0, tRelance = 0;
 static bool otaPret = false, staEnPause = false;
 
+bool paMiseAJour();                                      // web.h
 int paClients();                                         // web.h
 void majDemander();                                      // maj.h
 void remplirMaj(JsonObject d);
 
 bool reseauConfigure() { return W.ssid.length() > 0; }
+static volatile uint32_t tRefus = 0;                      // dernier refus de la box, ou dernière perte du signal
+static int canalMaison() { const int c = prefs.getUChar("w_canal", 0); return reseauConfigure() && c >= 1 && c <= 13 ? c : 6; }   // web.h : même canal pour le WiFi de l'appareil, la puce n'a qu'une radio
 bool reseauConnecte() { return WiFi.status() == WL_CONNECTED; }
 bool mqttConnecte() { return mqtt.connected(); }
 
@@ -297,12 +302,18 @@ void reseauDemarrer() {
     ID = prefs.getString(CLE_HA, MAC6);
   BASE = "gloweyes/" + ID;
   if (!reseauConfigure()) return;
-  WiFi.mode(WIFI_STA); WiFi.setHostname(nomReseau().c_str()); WiFi.begin(W.ssid.c_str(), W.mdp.c_str());
+  WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t i) { tRefus = millis() | 1;   // journal : raison donnée par la puce (2 / 15 mot de passe, 201 introuvable, 200 signal perdu...)
+    Serial.printf("WiFi maison refusé ou perdu : raison %d, %d dBm, à %lu ms\n", i.wifi_sta_disconnected.reason, i.wifi_sta_disconnected.rssi, (unsigned long)millis()); }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+  WiFi.mode(WIFI_STA); WiFi.setHostname(nomReseau().c_str());
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN); WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);   // plusieurs bornes du même nom : la plus forte, pas la première entendue
+  WiFi.begin(W.ssid.c_str(), W.mdp.c_str());
   if (W.batExt) WiFi.setSleep(false);                    // batterie externe : radio toujours active, ≈ 80 mA tirés en continu
   mqtt.setServer(W.hote.c_str(), W.port); mqtt.setCallback(recu); mqtt.setBufferSize(1536); mqtt.setSocketTimeout(2);
   ArduinoOTA.setHostname(nomReseau().c_str());
 #ifdef OTA_MDP
   ArduinoOTA.setPassword(OTA_MDP);
+#else
+  ArduinoOTA.setPassword(accesMdp());                    // sinon le mot de passe de l'appareil : jamais ouvert à tous
 #endif
   ArduinoOTA.onStart([] { progressionDebut(); });
   ArduinoOTA.onProgress([](unsigned int p, unsigned int t) { if (t) progression(p * 100ULL / t); });
@@ -311,22 +322,85 @@ void reseauDemarrer() {
   tPerte = millis();
 }
 
+// La carte peut se croire connectée alors que la box ne lui répond plus : on interroge la box toutes les 10 s et, après 35 s
+// de silence, on refait la connexion. Seulement avec une box qui a déjà répondu un jour (w_rep) : certaines ignorent ces demandes.
+static volatile uint32_t tReponse = 0;
+static volatile bool aRepondu = false;
+static esp_ping_handle_t veilleBox = nullptr;
+static void veilleDemarrer() {
+  if (veilleBox) { esp_ping_stop(veilleBox); esp_ping_delete_session(veilleBox); veilleBox = nullptr; }
+  esp_ping_config_t c = ESP_PING_DEFAULT_CONFIG();
+  ip_addr_set_ip4_u32(&c.target_addr, (uint32_t)WiFi.gatewayIP());
+  c.count = ESP_PING_COUNT_INFINITE; c.interval_ms = 10000; c.timeout_ms = 2000;
+  esp_ping_callbacks_t r = {}; r.on_ping_success = [](esp_ping_handle_t, void*) { tReponse = millis(); aRepondu = true; };
+  tReponse = millis();
+  if (esp_ping_new_session(&c, &r, &veilleBox) == ESP_OK) esp_ping_start(veilleBox); else veilleBox = nullptr;
+}
+static bool depuis(uint32_t t, uint32_t ms) { return (int32_t)(millis() - t) > (int32_t)ms; }   // signé : t peut venir d'une autre tâche, 1 ms en avance
+static void reconnecter() { WiFi.begin(W.ssid.c_str(), W.mdp.c_str()); }
+
+// Plusieurs bornes du même nom (box et répéteur) : si la box refuse juste après un rallumage, la puce se rabat sur l'autre, parfois
+// très faible, et y reste. Signal faible : on regarde s'il y a nettement mieux (20 s après la connexion, puis 2 min, puis toutes les
+// 10 min), et on ne change que pour au moins 10 dB de gagnés. Jamais pendant qu'un téléphone est sur le WiFi de l'appareil.
+static uint32_t tBorne = 0, attenteBorne = 20000;
+static bool chercheBorne = false;
+static void meilleureBorne() {
+  if (chercheBorne) {
+    const int n = WiFi.scanComplete();
+    if (n == WIFI_SCAN_RUNNING) return;
+    chercheBorne = false;
+    int mieux = -127;
+    for (int i = 0; i < n; i++) if (WiFi.SSID(i) == W.ssid && WiFi.BSSIDstr(i) != WiFi.BSSIDstr()) mieux = max(mieux, (int)WiFi.RSSI(i));
+    WiFi.scanDelete();
+    const int ici = WiFi.RSSI();
+    if (mieux >= ici + 10 && !paClients()) {
+      Serial.printf("WiFi maison : borne plus proche trouvee (%d dBm au lieu de %d), changement\n", mieux, ici);
+      WiFi.disconnect(false, false); reconnecter();
+    }
+    return;
+  }
+  if (!depuis(tBorne, attenteBorne)) return;
+  tBorne = millis(); attenteBorne = attenteBorne < 120000 ? 120000 : 600000;
+  if (WiFi.RSSI() < -72 && !paClients() && !paMiseAJour()) chercheBorne = WiFi.scanNetworks(true, false) == WIFI_SCAN_RUNNING;
+}
+
+// Une ligne avec les images/s : dit si la carte se croit connectée, en pause, et si un téléphone est sur son propre WiFi.
+void reseauJournal() {
+  if (!reseauConfigure()) return;
+  Serial.printf("WiFi : etat %d, %d dBm, canal %d, %d telephone(s), pause %d, veille %d, borne %s\n", (int)WiFi.status(), (int)WiFi.RSSI(), (int)WiFi.channel(), paClients(), staEnPause, (int)WiFi.getSleep(), WiFi.BSSIDstr().c_str());
+}
+
 void reseauBoucle() {
   if (!reseauConfigure()) return;
+  static bool etait = false;
   if (!reseauConnecte()) {
+    etait = false;
+    // La puce réessaie seule si la box est introuvable, mais abandonne sur un refus. Cas courant : rallumé juste après une coupure,
+    // la box le croit encore connecté et le fait patienter (raison 208). Sans nouvelle depuis 8 s : on redemande.
+    if (!staEnPause && paClients() == 0 && tRefus && depuis(tRefus, 8000)) { tRefus = millis() | 1; reconnecter(); }
     // Tant que le WiFi maison est introuvable, ses recherches perturbent le point d'accès : on les suspend
-    // pendant qu'un téléphone est connecté à GlowEyes, et on retente toutes les 2 min sinon.
-    if (!staEnPause && paClients() > 0 && millis() - tPerte > 20000) { WiFi.disconnect(false, false); staEnPause = true; }
-    if ((staEnPause || millis() - tPerte > 120000) && paClients() == 0 && millis() - tRelance > 120000) {
-      tRelance = millis(); staEnPause = false; tPerte = millis(); WiFi.begin(W.ssid.c_str(), W.mdp.c_str());
+    // pendant qu'un téléphone est connecté à GlowEyes, avec un essai par minute : un téléphone resté accroché
+    // (il se reconnecte tout seul) laissait sinon l'appareil hors du WiFi maison sans fin. Sans téléphone : toutes les 2 min.
+    if (!staEnPause && paClients() > 0 && millis() - tPerte > 20000) { WiFi.disconnect(false, false); staEnPause = true; tRelance = millis(); }
+    if (staEnPause ? millis() - tRelance > (paClients() ? 60000u : 5000u) : millis() - tPerte > 120000 && millis() - tRelance > 120000) {
+      tRelance = millis(); staEnPause = false; tPerte = millis(); reconnecter();
     }
     return;
   }
   tPerte = millis(); staEnPause = false;
+  if (!etait) { etait = true; veilleDemarrer(); if (attenteBorne > 20000) tBorne = millis(); }
+  meilleureBorne();
+  if (aRepondu && !prefs.getBool("w_rep", false)) prefs.putBool("w_rep", true);
+  aRepondu = false;
+  if (depuis(tReponse, 35000) && prefs.getBool("w_rep", false)) {
+    Serial.println("WiFi maison : la box ne repond plus, nouvelle connexion");
+    WiFi.disconnect(false, false); etait = false; reconnecter(); return;
+  }
   if (!otaPret) {
     ArduinoOTA.begin(); otaPret = true; MDNS.addService("http", "tcp", 80);   // appli : http://gloweyes.local
     configTzTime(P.tz, "pool.ntp.org", "time.cloudflare.com");
-    Serial.printf("WiFi maison : %s\n", WiFi.localIP().toString().c_str());
+    if (WiFi.channel() != prefs.getUChar("w_canal", 0)) prefs.putUChar("w_canal", WiFi.channel());
+    Serial.printf("WiFi maison : %s, canal %d, %d dBm\n", WiFi.localIP().toString().c_str(), (int)WiFi.channel(), (int)WiFi.RSSI());
   }
   ArduinoOTA.handle();
   if (W.hote.length() && !mqtt.connected() && (tEssai == 0 || millis() - tEssai > 30000)) { tEssai = millis(); connecterMQTT(); }

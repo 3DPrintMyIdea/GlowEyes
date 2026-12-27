@@ -56,6 +56,8 @@
 
 // ---- Écrans ------------------------------------------------------------------------
 #define SPI_FREQ        40000000   // 80000000 possible si les fils font moins de 10 cm
+#define SPI_LENT        10000000   // réglages des écrans : peu d'octets, mais un seul raté dérègle l'image jusqu'à la coupure suivante
+#define SOIN_ECRANS_MS  20000      // réglages renvoyés aux écrans à cet intervalle, pendant un clignement (0 = jamais)
 #define ENVOI_COMMUN    1          // 1 : une seule image envoyée aux deux écrans à la fois (miroir fait par l'écran droit) ;
                                    // 0 : deux envois, miroir calculé (si l'œil droit affiche n'importe quoi)
 #define ROTATION_G      2          // 0..3, par quart de tour : régler avec l'écran de test
@@ -85,7 +87,7 @@
 // ---- GlowEyes : point d'accès WiFi + appli web de pilotage (web.h) ---------------------
 #define PA_ACTIF        1            // 0 = pas de point d'accès
 #define PA_NOM          "GlowEyes"   // nom au premier démarrage (titre de l'appli, et WiFi suivi de la fin de la MAC : GlowEyes-7F3A) ; se change dans l'appli
-#define CREATURE        0            // créature au premier démarrage : 0 renne, 1 lapin ; se change dans l'appli
+#define CREATURE        0            // créature au premier démarrage : 0 renne
 #define CREATURES_APPLI 1            // créatures proposées dans l'appli (les premières de la liste) ; le choix est masqué s'il n'y en a qu'une
 #define PA_MDP          ""           // "" = tiré au hasard au premier démarrage, différent sur chaque appareil (acces.h) ; sinon imposé, 8 caractères minimum
 #define PA_MDP_ANCIEN   "gloweyes"   // celui d'avant la 1.10 : gardé seulement par les appareils déjà réglés
@@ -97,7 +99,7 @@
 // ---- Réseau maison + Home Assistant (réglés dans l'appli ; src/secrets.h facultatif pour pré-remplir) ---
 #define NOM_RESEAU      "gloweyes"   // nom sur le réseau : http://gloweyes.local, OTA pio run -t upload --upload-port gloweyes.local
 #ifndef VERSION_RENNE                // le workflow de publication la donne depuis l'étiquette Git (v1.4 -> "1.4")
-#define VERSION_RENNE   "1.10"
+#define VERSION_RENNE   "1.11"
 #endif
 #define DEPOT_GITHUB    "3DPrintMyIdea/GlowEyes"   // mises à jour en ligne : releases de ce dépôt ("" = aucune)
 

@@ -21,3 +21,20 @@ texte = ("// Généré par outils_build/page_gz.py depuis page_web.h : ne pas mo
 if not os.path.exists(sortie) or open(sortie, encoding="utf-8").read() != texte:
     open(sortie, "w", encoding="utf-8", newline="\n").write(texte)
 print(f"page web : {len(html)} -> {len(gz)} octets (gzip)")
+
+
+if re.search(r"^\s*#define BANC", open(os.path.join(src, "main.cpp"), encoding="utf-8").read(), re.M):
+    print("*** BANC ACTIF dans main.cpp : version d'essai, ne pas livrer ***")
+
+
+# Taille réelle de l'image : le pourcentage de PlatformIO oublie jusqu'à 75 Ko, et une image trop grande ne démarre pas.
+PLACE = 0x1E0000                                    # app0 / app1 de min_spiffs.csv
+def verifier_taille(source, target, env):
+    n = os.path.getsize(str(target[0]))
+    print(f"image réelle : {n} octets, marge {(PLACE - n) // 1024} Ko")
+    if n > PLACE:
+        os.remove(str(target[0]))
+        raise SystemExit(f"IMAGE TROP GRANDE de {(n - PLACE) // 1024 + 1} Ko : elle ne démarrerait pas")
+
+
+env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", verifier_taille)  # noqa: F821

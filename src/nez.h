@@ -20,6 +20,10 @@ static void roue(float h, uint8_t& r, uint8_t& g, uint8_t& b) {      // teinte 0
 
 void majNez(uint32_t t, bool visible) {
 #if PIN_NEZ >= 0
+  if (!cre().nez) {                                                    // pas de nez lumineux : une LED câblée quand même reste éteinte
+    static bool eteint = false; if (!eteint) { eteint = true; rgbLedWrite(PIN_NEZ, 0, 0, 0); }
+    return;
+  }
   float k = 1; uint8_t r = N.r, g = N.g, b = N.b;
   switch (N.effet) {
     case 1: k = 0.30f + 0.70f * sq(0.5f + 0.5f * sinf(t * (2 * PI / 1800.f))); break;               // respire
