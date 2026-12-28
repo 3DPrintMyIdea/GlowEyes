@@ -24,10 +24,11 @@ GlowEyes helped you? You can buy the workshop a coffee: it funds test screens an
 - **8 iris colours** (brown, hazel, green, blue, grey, violet, pink, gold), any custom colour, or a slowly cycling **rainbow**.
 - **Glowing nose**: colour, brightness, effects (steady, pulse, blink, flicker, rainbow).
 - **GlowEyes web app** (FR/EN): scan the QR code shown on the eye at first start, the page opens by itself (captive portal, or http://192.168.4.1).
-- **Private by default**: on the home WiFi, each phone types once a 6-digit code shown on the eyes (1.11 and later). See the [guide](docs/GUIDE.md#the-app-on-your-home-wifi).
+- **Private by default** (1.11 and later): anyone on your WiFi used to be able to open the app, change the settings or load another program. Now you must be in front of the creature: each phone types once a 6-digit code shown on the eyes. No account, and the check never goes through the Internet. [Why and how](docs/GUIDE.md#why-a-code).
 - **Schedule**: up to 6 time slots with week days and time zone. Time comes from the internet (home WiFi) or from the phone. Between slots, the creature deep-sleeps when nothing can reach it.
 - **Home Assistant**: home WiFi and MQTT are set in the app; MQTT discovery creates lights, buttons, selects, numbers, a schedule switch and a firmware update entity.
-- **Online updates** from this repository's GitHub releases (app or Home Assistant), or upload a `.bin` from the browser.
+- **Online updates** from this repository's GitHub releases (app or Home Assistant), optional automatic updates (off by default), or upload an official `.bin` from the browser.
+- **Signed firmware** (1.12 and later): over the air, the board only accepts files signed by the workshop. Your own builds go through the USB port.
 
 ## Boards
 
@@ -62,7 +63,7 @@ On first power-up each screen shows a green arrow and the letter L (left) or R (
 Each release holds, per board:
 
 - `gloweyes-<board>-complete.bin`: **first flash of a new board**, at address `0x0` (bootloader, partitions and program).
-- `gloweyes-<board>.bin`: program only, for online updates from the app. Not for a new board.
+- `gloweyes-<board>.bin`: signed program only, for updates from the app. Not for a new board.
 
 Plus `gloweyes.json` (version and notes, checked once a day by each creature).
 
@@ -82,7 +83,7 @@ Yeux animés pour créatures imprimées en 3D (un renne pour commencer, d'autres
 
 GlowEyes vous a servi ? Vous pouvez [offrir un café à l'atelier sur Ko-fi](https://ko-fi.com/3dprintmyidea) : il finance les écrans de test et les prochaines créatures.
 
-L'appli règle le nom de la créature, les yeux (8 teintes, couleur libre ou arc-en-ciel, style réaliste, manga ou chibi, couleur des paupières, caractère du regard), le nez, la programmation horaire, le WiFi maison et Home Assistant (MQTT, découverte automatique), et installe les mises à jour publiées ici. Sur le WiFi de la maison, elle est protégée par un code affiché sur les yeux, à taper une fois par téléphone ([guide](docs/GUIDE_FR.md#lappli-sur-le-wifi-de-la-maison)). Cartes : ESP32-S3 Super Mini (conseillée), XIAO ESP32-C3, XIAO ESP32-S3, ESP32 classique. Réglages de câblage dans `src/config.h`.
+L'appli règle le nom de la créature, les yeux (8 teintes, couleur libre ou arc-en-ciel, style réaliste, manga ou chibi, couleur des paupières, caractère du regard), le nez, la programmation horaire, le WiFi maison et Home Assistant (MQTT, découverte automatique), et installe les mises à jour publiées ici. Sur le WiFi de la maison, il faut être devant la créature pour en prendre le contrôle : un code affiché sur les yeux se tape une fois par téléphone, pour qu'un invité ou un voisin ne puisse pas changer les réglages ni installer un autre programme ([pourquoi et comment](docs/GUIDE_FR.md#pourquoi-un-code-)). Aucun compte, et la reconnaissance se fait sans Internet. Cartes : ESP32-S3 Super Mini (conseillée), XIAO ESP32-C3, XIAO ESP32-S3, ESP32 classique. Réglages de câblage dans `src/config.h`.
 
 ## License
 

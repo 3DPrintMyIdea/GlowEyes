@@ -277,7 +277,9 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin:18px 0 4px}foote
 <div class="in">
 <div id="updState"></div>
 <div class="btns" id="updBox"><button class="btn main" id="updBtn"></button></div>
+<div class="row" id="autoBox" style="margin-top:16px"><div><b data-t="autoU"></b><div class="note" style="margin-top:4px" data-t="autoH"></div></div><label class="tog"><input type="checkbox" id="autoU"><span></span></label></div>
 <label class="link"><span data-i="file"></span><span data-t="upload"></span><input type="file" id="maj" accept=".bin"></label>
+<div id="fic" style="display:none"><div class="note" id="ficT"></div><div class="btns"><button class="btn main" id="ficB"></button></div></div>
 <div class="bar" id="bar"><i></i></div>
 </div></details>
 </div>
@@ -302,8 +304,8 @@ host:'Adresse de Home Assistant (MQTT)',user:'Utilisateur',forget:'Oublier',save
 netNote:"Avec le WiFi de la maison : heure exacte, mises à jour et Home Assistant. Le WiFi {n} reste disponible.",
 haNote:'Les commandes apparaissent toutes seules dans Home Assistant (intégration MQTT).',
 kept:'inchangé',netOk:'Connecté à',netNo:'Pas de WiFi maison',netTry:'Connexion à',mqttOk:'Connecté',mqttNo:'Non connecté',mqttNone:'Non configuré',
-restart:'{C} redémarre…',upd:'Mise à jour',check:'Rechercher une mise à jour',install:'Installer la version ',upload:'Installer un fichier .bin',
-uptodate:'À jour',avail:'Nouvelle version',needNet:'Il faut le WiFi de la maison pour chercher les mises à jour.',
+restart:'{C} redémarre…',upd:'Mise à jour',check:'Rechercher une mise à jour',install:'Installer la version ',upload:'Installer un fichier .bin officiel',sigNo:'fichier non signé. Prends {F} sur la page GitHub de GlowEyes, version 1.12 ou plus récente.',ficLu:'Contrôle du fichier…',ficDeja:'déjà installée',sigCard:'ce fichier est prévu pour une autre carte.',
+signed:"✓ Programme signé par l'atelier",unsigned:'Origine du programme non vérifiée',autoU:'Mise à jour automatique',autoH:"Installe les nouvelles versions toute seule, deux jours après les avoir trouvées : au démarrage, la nuit ou yeux éteints. Tes réglages sont gardés.",autoOn:'✓ Mise à jour automatique activée',autoOff:'Mise à jour automatique désactivée',uptodate:'À jour',avail:'Nouvelle version',needNet:'Il faut le WiFi de la maison pour chercher les mises à jour.',
 updating:"Mise à jour en cours, suis l'avancement sur les yeux…",done:'Mis à jour, redémarrage…',fail:'Échec : ',
 scr:"Modèle d'écran",scrs:['Carte ronde','Carte carrée'],scrAuto:'automatique',scrHint:"Regarde la forme de la carte derrière l'écran. Si les paupières se ferment de bas en haut, choisis l'autre.",
 batExt:'Sur batterie externe',batHint:'Garde {c} toujours éveillé, sinon la batterie se coupe toute seule.',batAsk:'{C} va redémarrer pour appliquer ce réglage. Continuer ?',koLike:'☕ Offrir un café sur Ko-fi',
@@ -322,8 +324,8 @@ host:'Home Assistant address (MQTT)',user:'User',forget:'Forget',saveRestart:'Sa
 netNote:'With home WiFi: exact time, updates and Home Assistant. The {n} WiFi stays available.',
 haNote:'Controls show up in Home Assistant by themselves (MQTT integration).',
 kept:'unchanged',netOk:'Connected to',netNo:'No home WiFi',netTry:'Connecting to',mqttOk:'Connected',mqttNo:'Not connected',mqttNone:'Not set up',
-restart:'{C} is restarting…',upd:'Update',check:'Check for updates',install:'Install version ',upload:'Install a .bin file',
-uptodate:'Up to date',avail:'New version',needNet:'Home WiFi is needed to look for updates.',
+restart:'{C} is restarting…',upd:'Update',check:'Check for updates',install:'Install version ',upload:'Install an official .bin file',sigNo:'unsigned file. Get {F} from the GlowEyes GitHub page, version 1.12 or later.',ficLu:'Checking the file…',ficDeja:'already installed',sigCard:'this file is for another board.',
+signed:'✓ Program signed by the workshop',unsigned:'Program origin not verified',autoU:'Automatic updates',autoH:'Installs new versions by itself, two days after finding them: at start-up, at night or with the eyes off. Your settings are kept.',autoOn:'✓ Automatic updates on',autoOff:'Automatic updates off',uptodate:'Up to date',avail:'New version',needNet:'Home WiFi is needed to look for updates.',
 updating:'Updating, watch the progress on the eyes…',done:'Updated, restarting…',fail:'Failed: ',
 scr:'Screen model',scrs:['Round board','Square board'],scrAuto:'automatic',scrHint:'Look at the shape of the board behind the screen. If the eyelids close from the bottom up, pick the other one.',
 batExt:'On a power bank',batHint:'Keeps {c} awake, otherwise the power bank switches itself off.',batAsk:'{C} will restart to apply this setting. Continue?',koLike:'☕ Buy me a coffee on Ko-fi',
@@ -536,10 +538,10 @@ for(let k=0;k<7;k++)s+=`<circle cx="${15+k*3}" cy="7" r="1.1" fill="#ffd9a0"/>`;
 if(i)[[7.5,13],[40.5,13],[7.5,50],[40.5,50]].forEach(h=>s+=`<circle cx="${h[0]}" cy="${h[1]}" r="1.9" fill="#0d1020"/>`);
 s+='<circle cx="24" cy="33" r="18.5" fill="#05060c"/><circle cx="24" cy="33" r="12" fill="#ff8a4d"/><circle cx="24" cy="33" r="6"/><circle cx="28" cy="28.5" r="2.4" fill="#fff"/>';
 b.innerHTML=`<svg viewBox="0 0 48 58">${s}</svg><span>${T.scrs[i]}</span>`;b.onclick=()=>{K.scr=-1;post('/anim',{ecran:i?'carre':'rond'})};box.appendChild(b)})}
-function drawUpd(){const m=S.maj,b=$('updBtn');$('updBox').style.display=S.depot?'':'none';
+function drawUpd(){const m=S.maj,b=$('updBtn');$('autoBox').style.display=S.depot?'':'none';$('autoU').checked=!!m.auto;$('updBox').style.display=S.depot?'':'none';
 const vs=$('verState');vs.className=m.dispo?'new':(m.derniere?'ok':'');vs.textContent=S.version+(m.dispo?` · ${T.avail} : ${m.derniere}`:m.derniere?' · ✓ '+T.uptodate:'');
 let s='';if(m.dispo&&m.notes)s+=`<div class="chg">${m.notes.replace(/</g,'&lt;')}</div>`;if(S.depot&&m.erreur)s+=`<div class="note" style="color:var(--bad)">${m.erreur}</div>`;
-if(S.depot&&!S.reseau.connecte)s+=`<div class="note">${T.needNet}</div>`;if(m.en_cours)s+=`<div class="note">${T.updating}</div>`;$('updState').innerHTML=s;
+if(S.depot&&!S.reseau.connecte)s+=`<div class="note">${T.needNet}</div>`;if(m.en_cours)s+=`<div class="note">${T.updating}</div>`;if(m.origine&&!m.dispo)s+=`<div class="note"${m.origine==1?' style="color:var(--ok)"':''}>${m.origine==1?T.signed:T.unsigned}</div>`;$('updState').innerHTML=s;
 b.innerHTML=m.dispo?svg('dl')+T.install+m.derniere:svg('search')+T.check;b.classList.toggle('main',!!m.dispo);b.disabled=!S.reseau.connecte||m.en_cours}
 function range(id,path){const e=$(id);
 e.oninput=()=>{slide[id]=1;fill(e);$(id+'V').textContent=Math.round(e.value/2.55)+' %';clearTimeout(tmr[id]);tmr[id]=setTimeout(()=>post(path,{brightness:+e.value}),120)};
@@ -564,12 +566,23 @@ $('mqSave').onclick=()=>saveNet({hote:$('mhost').value.trim(),port:+$('mport').v
 $('whoSave').onclick=()=>{const n=$('nomIn').value.trim();if(n)saveNet({nom:n,creature:S.creatures.indexOf(pick)})};
 $('netForget').onclick=()=>saveNet({ssid:''});
 $('batExt').onchange=e=>{if(confirm(tx(T.batAsk)))saveNet({bat_ext:e.target.checked});else e.target.checked=!e.target.checked};
+$('autoU').onchange=async e=>{const v=e.target.checked;await post('/maj/auto',{on:v});toast(S.maj.auto?T.autoOn:T.autoOff)};
 $('updBtn').onclick=async()=>{if(!S.maj.dispo){await post('/maj/verifier');toast(S.maj.dispo?T.avail+' : '+S.maj.derniere:(S.maj.erreur?T.fail+S.maj.erreur:'✓ '+T.uptodate),!!S.maj.erreur);return}
 await post('/maj/installer');$('bar').style.display='block';$('bar').classList.add('ind');toast(tx(T.updating));busy++;setTimeout(()=>location.reload(),60000)};
-$('maj').onchange=e=>{const f=e.target.files[0];if(!f)return;const fd=new FormData();fd.append('f',f,f.name);
+// fichier choisi : contrôlé tout de suite (empreinte calculée ici, signature vérifiée par la carte), envoyé seulement après un appui sur « Installer »
+const refus=r=>({SIGNATURE:T.sigNo.replace('{F}','gloweyes-'+S.carte+'.bin'),CARTE:T.sigCard}[r]||r);
+let fic;$('maj').onchange=async e=>{const f=e.target.files[0];if(!f)return;const dit=(t,c)=>{$('ficT').textContent=t;$('ficT').style.color=c||''};
+fic=0;$('fic').style.display='block';$('ficB').style.display='none';dit(T.ficLu);await new Promise(r=>setTimeout(r,60));
+let v='',r='SIGNATURE';try{if(f.size<4e6){const o=new Uint8Array(await new Response(f).arrayBuffer()),n=o.length-128,s=(a,l)=>String.fromCharCode(...o.subarray(n+a,n+a+l)).replace(/\0+$/,'');
+if(n>0&&s(0,8)=='GLOWSIG1'){v=s(24,24);r=await(await api('/maj/controle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({carte:s(8,16),version:v,
+sha:sha(o.subarray(0,n)).map(x=>x.toString(16).padStart(2,'0')).join(''),sig:btoa(String.fromCharCode(...o.subarray(n+49,n+49+o[n+48])))})})).text()}}}catch(x){r=x==401?'':T.off}
+e.target.value='';if(!r){$('fic').style.display='none';return}
+if(r!='OK'){dit(f.name+' : '+refus(r),'var(--bad)');return}
+fic=f;dit('GlowEyes '+v+(v==S.version?' ('+T.ficDeja+')':'')+' · '+T.signed,'var(--ok)');$('ficB').innerHTML=svg('dl')+T.install;$('ficB').append(v);$('ficB').style.display=''};
+$('ficB').onclick=()=>{const f=fic;if(!f)return;fic=0;$('fic').style.display='none';const fd=new FormData();fd.append('f',f,f.name);
 const x=new XMLHttpRequest(),bar=$('bar');bar.style.display='block';bar.classList.remove('ind');toast(tx(T.updating));busy++;
 x.upload.onprogress=p=>bar.firstChild.style.width=(100*p.loaded/p.total)+'%';
-x.onload=()=>{if(x.status==401){busy--;bar.style.display='none';verrou()}else if(x.responseText=='OK'){toast(T.done);setTimeout(()=>location.reload(),9000)}else{busy--;toast(T.fail+x.responseText,1)}};
+x.onload=()=>{if(x.status==401){busy--;bar.style.display='none';verrou()}else if(x.responseText=='OK'){toast(T.done);setTimeout(()=>location.reload(),9000)}else{busy--;bar.style.display='none';toast(T.fail+refus(x.responseText),1)}};
 x.onerror=()=>{busy--;toast(T.fail+T.off,1)};x.open('POST','/maj');x.send(fd)};
 // réglages : une seule ligne ouverte à la fois
 document.querySelectorAll('.set details').forEach(d=>d.ontoggle=()=>{if(d.open)document.querySelectorAll('.set details[open]').forEach(o=>{if(o!=d)o.open=false})});

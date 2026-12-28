@@ -8,4 +8,3 @@
 #define MQTT_PORT   1883
 #define MQTT_UTIL   "gloweyes"         // utilisateur MQTT (créé dans HA : Paramètres > Personnes > Utilisateurs)
 #define MQTT_MDP    "motdepasse"
-// #define OTA_MDP  "motdepasse"       // facultatif : protège la mise à jour ArduinoOTA par le WiFi

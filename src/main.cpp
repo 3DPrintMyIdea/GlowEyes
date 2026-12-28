@@ -642,6 +642,7 @@ void sauver() {
 
 void charger() {
   prefs.begin("renne", false);
+  majAutoCharger();
   if (!prefs.isKey("ecran")) prefs.putUChar("ecran", prefs.isKey("pa_mdp") || appareilConnu() ? ECRAN_ROND : ECRAN_AUTO);   // réglé avant la 1.11 : il ne se retourne pas
   modeleEcran = min<uint8_t>(prefs.getUChar("ecran", ECRAN_AUTO), ECRAN_CARRE);
   accesCharger(); gardeCharger();                                                      // en premier : reconnaît un appareil déjà réglé
@@ -672,6 +673,7 @@ void dormir(bool reveilPIR, uint32_t secondes = 0) {                   // seul (
 #endif
   if (secondes) esp_sleep_enable_timer_wakeup(uint64_t(secondes) * 1000000ULL);
   Serial.printf("dodo (%u s)\n", secondes); Serial.flush();
+  versionConfirmee();
   esp_deep_sleep_start();
 }
 

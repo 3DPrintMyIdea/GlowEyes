@@ -136,6 +136,10 @@ Chaque appareil a son propre WiFi : un nom comme **GlowEyes-7F3A** et un mot de 
 1. Au premier démarrage, l'œil gauche affiche un **QR code** (écran **bleu**, « 1. Le WiFi ») : visez-le avec l'appareil photo du téléphone et acceptez la connexion. L'œil droit affiche le nom du WiFi et le mot de passe en clair.
 2. Une coche **verte** confirme la connexion. Selon le téléphone, l'appli s'ouvre toute seule. Sinon, un **second QR code** (écran **orange**, « 2. L'appli ») apparaît juste après la connexion, à tout moment et quelle que soit la façon de rejoindre le WiFi : visez-le pour l'ouvrir, ou allez sur **http://192.168.4.1**.
 
+<img src="ecrans_acces.svg" width="100%" alt="Ce que montrent les yeux : écran bleu pour le WiFi de la créature, écran vert une fois connecté, écran orange pour ouvrir l'appli, 6 chiffres pour se faire reconnaître sur le WiFi de la maison">
+
+> **Ne publiez pas de photo de l'écran bleu** : son QR code contient le mot de passe WiFi de votre créature, même si l'œil droit n'est pas sur l'image. Attendez que les yeux s'animent, ou masquez le QR code.
+
 Autour de chaque écran, un anneau se vide : c'est le temps restant avant le retour des yeux. Les yeux s'animent dès que l'appli est ouverte, ou au bout de 3 minutes si aucun téléphone ne se connecte. Tant qu'aucun téléphone ne s'est connecté, le QR code revient à chaque démarrage.
 
 - **Revoir le QR code** : éteignez et rallumez 3 fois de suite, en laissant allumé moins de 5 secondes à chaque fois. Il reste affiché 2 minutes.
@@ -154,17 +158,29 @@ L'appli a quatre onglets :
 
 Une fois le WiFi de la maison réglé, l'appli s'ouvre aussi sur **http://\<nom\>.local** (par exemple `http://gloweyes.local`, ou le nom donné à votre créature), sans changer de WiFi.
 
-**Depuis la version 1.11, l'appli est protégée** : une autre personne connectée à votre WiFi ne peut plus piloter la créature sans la voir. Chaque téléphone ou ordinateur se fait reconnaître une fois :
+#### Pourquoi un code ?
+
+GlowEyes est un petit ordinateur relié à votre WiFi. Avant la version 1.11, toute personne sur ce WiFi (un invité, un voisin qui connaît le mot de passe) pouvait ouvrir l'appli : changer les couleurs, mais aussi modifier les réglages du WiFi ou installer un autre programme dans la carte. Avant la 1.10, le mot de passe du WiFi de la créature était aussi le même sur tous les appareils.
+
+Désormais, chaque appareil a son propre mot de passe, et il faut **être devant la créature** pour en prendre le contrôle : c'est elle qui montre le code. Une seule fois suffit, sans compte à créer, et la reconnaissance se fait sans passer par Internet.
+
+#### Se faire reconnaître, une fois par téléphone ou ordinateur
+
 1. Ouvrez l'appli : l'écran « Première visite » apparaît.
 2. Touchez **Afficher le code** : un code à 6 chiffres s'affiche sur les deux yeux, 3 chiffres en haut et 3 en bas, pendant 90 secondes (l'anneau montre le temps restant). Pas besoin de débrancher quoi que ce soit.
 3. Tapez-le. C'est fait, le code ne sera plus demandé sur cet appareil.
 
-Bon à savoir :
+#### Bon à savoir
+
+- Le code ne sert qu'une fois : chaque nouvel appareil en demande un autre.
 - Le téléphone qui règle le WiFi de la maison est reconnu tout seul s'il ouvre l'appli dans les 10 minutes.
 - **Vous ne voyez pas les yeux ?** Touchez « Utiliser le mot de passe » : c'est celui du WiFi de la créature, pas celui de votre box.
 - **Sur le WiFi de la créature**, aucun code n'est demandé : son mot de passe suffit. C'est le chemin de secours si un écran est en panne.
 - Le code est redemandé si vous effacez les données du navigateur, si vous changez de navigateur ou en navigation privée.
 - L'appli a deux adresses : le nom en `.local` et l'adresse IP. Depuis la 1.11.1, un téléphone reconnu sur l'une l'est aussi sur l'autre : la page se recharge une fois toute seule, c'est normal.
+- **Pour oublier tous les téléphones reconnus**, réinstallez le fichier `-complete` : les réglages sont effacés et un nouveau mot de passe est créé.
+- **Home Assistant** passe par votre serveur MQTT, avec son propre mot de passe : aucun code n'est demandé de ce côté.
+- **Les limites** : cette protection écarte les curieux, elle ne remplace pas un bon mot de passe sur votre box. L'appli n'est pas chiffrée sur le réseau local, comme beaucoup de petits objets connectés. N'ouvrez jamais la créature vers Internet dans les réglages de la box ; pour la piloter à distance, passez par Home Assistant.
 
 ### L'appli sur l'écran d'accueil
 
@@ -177,6 +193,16 @@ Les mêmes étapes sont dans l'appli, onglet Réglages, **Sur l'écran d'accueil
 ### Les mises à jour
 
 Onglet Réglages, **Mise à jour** : l'appli cherche la dernière version et l'installe, et les yeux affichent l'avancement. Le WiFi de la maison est nécessaire. Vos réglages sont gardés.
+
+**Mise à jour automatique (1.12 et plus)** : par défaut, rien ne s'installe sans vous. Si vous préférez ne plus y penser, activez l'interrupteur dans **Mise à jour**. La créature installe alors les nouvelles versions deux jours après les avoir trouvées, à un moment calme : juste après un démarrage, la nuit entre 2 h et 5 h, ou yeux éteints. Si une nouvelle version ne démarre pas correctement, la carte revient toute seule à la précédente.
+
+**Versions signées (1.12 et plus)** : chaque version publiée est signée par l'atelier, avec une clé gardée en dehors de GitHub. Avant une installation automatique, la carte vérifie cette signature et refuse tout programme qui ne la porte pas. Avec le bouton « Installer », la vérification est faite aussi et l'appli en affiche le résultat, mais elle ne bloque pas encore : c'est une période d'observation.
+
+**Un fichier `.bin` envoyé à la main** doit lui aussi être signé, et prévu pour votre carte : sinon il est refusé et la version en place continue de tourner. L'appli contrôle le fichier dès que vous le choisissez : elle affiche sa version et sa signature, et rien n'est envoyé avant l'appui sur « Installer ». Les fichiers `gloweyes-<carte>.bin` de la 1.12 et des suivantes conviennent, pas ceux des versions plus anciennes.
+
+**Vous préparez votre propre version ?** Elle s'installe par le port USB de la carte, comme une carte neuve, jamais par l'appli ni par le WiFi. Une personne connectée à votre réseau ne peut donc pas remplacer le programme à distance.
+
+**Vie privée** : reliée au WiFi de la maison, la créature demande à GitHub, une fois par jour et à chaque démarrage, si une nouvelle version existe. GitHub compte ces lectures, ce qui donne une idée du nombre de créatures en service. Aucun identifiant, réglage ou nom n'est envoyé. Comme pour toute visite d'un site, GitHub voit votre adresse Internet ; l'atelier, lui, ne voit que des totaux.
 
 **Si vous venez de la 1.10 ou d'une version plus ancienne :**
 - Rien à refaire : nom, WiFi, mot de passe, couleurs, horaires et Home Assistant sont gardés.

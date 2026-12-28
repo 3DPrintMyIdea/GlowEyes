@@ -136,6 +136,10 @@ Each device has its own WiFi: a name like **GlowEyes-7F3A** and a random passwor
 1. On first start, the left eye shows a **QR code** (**blue** screen, "1. WiFi"): point your phone camera at it and accept the connection. The right eye shows the WiFi name and password in plain text.
 2. A **green** tick confirms the connection. On some phones the app opens by itself. If not, a **second QR code** (**orange** screen, "2. The app") appears right after a phone connects, at any time and however it joined the WiFi: scan it to open the app, or go to **http://192.168.4.1**.
 
+<img src="ecrans_acces_en.svg" width="100%" alt="What the eyes show: blue screen for the creature's own WiFi, green screen once connected, orange screen to open the app, 6 digits to be recognised on your home WiFi">
+
+> **Do not post a photo of the blue screen**: its QR code holds the WiFi password of your creature, even if the right eye is out of the picture. Wait until the eyes come alive, or hide the QR code.
+
 A ring empties around each screen: it is the time left before the eyes come back. The eyes come alive as soon as the app is open, or after 3 minutes if no phone connects. Until a phone has connected once, the QR code comes back at every start.
 
 - **To see the QR code again**: switch off and on 3 times in a row, leaving it on for less than 5 seconds each time. It stays on screen for 2 minutes.
@@ -154,17 +158,29 @@ The app has four tabs:
 
 Once the home WiFi is set, the app also opens at **http://\<name\>.local** (for example `http://gloweyes.local`, or the name you gave your creature), without switching WiFi.
 
-**Since version 1.11 the app is protected**: someone else on your WiFi can no longer control the creature without seeing it. Each phone or computer gets recognised once:
+#### Why a code?
+
+GlowEyes is a small computer on your WiFi. Before version 1.11, anyone on that WiFi (a guest, a neighbour who knows the password) could open the app: change the colours, but also edit the WiFi settings or install another program on the board. Before 1.10, the password of the creature's own WiFi was also the same on every device.
+
+Now each device has its own password, and you must **be in front of the creature** to take control of it: the creature itself shows the code. Once is enough, with no account to create, and the check never goes through the Internet.
+
+#### Getting recognised, once per phone or computer
+
 1. Open the app: the "First visit" screen appears.
 2. Tap **Show the code**: a 6-digit code shows on both eyes, 3 digits on top and 3 below, for 90 seconds (the ring shows the time left). Nothing to unplug.
 3. Type it. That's it, this device won't be asked again.
 
-Good to know:
+#### Good to know
+
+- A code works only once: each new device asks for its own.
 - The phone used to set the home WiFi is recognised by itself if it opens the app within 10 minutes.
 - **Can't see the eyes?** Tap "Use the password": it is the one of the creature's own WiFi, not of your home WiFi.
 - **On the creature's own WiFi**, no code is needed: its password is enough. This is the way in if a screen is broken.
 - The code is asked again if you clear the browser data, switch browsers, or browse privately.
 - The app has two addresses: the `.local` name and the IP address. Since 1.11.1, a phone recognised on one is recognised on the other too: the page reloads once by itself, this is normal.
+- **To forget every recognised phone**, reinstall the `-complete` file: the settings are erased and a new password is created.
+- **Home Assistant** goes through your MQTT server, with its own password: no code is asked on that side.
+- **What it does not do**: this keeps curious people out, it does not replace a good password on your router. The app is not encrypted on the local network, like many small connected devices. Never open the creature to the Internet in your router settings; to control it from afar, use Home Assistant.
 
 ### The app on your home screen
 
@@ -177,6 +193,16 @@ The same steps are in the app, Settings tab, **Home screen icon** (1.11.2 and la
 ### Updates
 
 Settings tab, **Update**: the app looks for the latest version and installs it, and the eyes show the progress. Home WiFi is needed. Your settings are kept.
+
+**Automatic updates (1.12 and later)**: by default, nothing is installed without you. If you would rather not think about it, turn on the switch in **Update**. The creature then installs new versions two days after finding them, at a quiet time: right after start-up, at night between 2 and 5 am, or with the eyes off. If a new version does not start properly, the board goes back to the previous one by itself.
+
+**Signed versions (1.12 and later)**: every published version is signed by the workshop, with a key kept outside GitHub. Before an automatic installation, the board checks this signature and refuses any program without it. With the "Install" button, the check is done too and the app shows the result, but it does not block anything yet: this is an observation period.
+
+**A `.bin` file sent by hand** must be signed too, and made for your board: otherwise it is refused and the current version keeps running. The app checks the file as soon as you choose it: it shows its version and signature, and nothing is sent until you press "Install". The `gloweyes-<board>.bin` files of 1.12 and later are fine, older ones are not.
+
+**Building your own version?** It is installed through the USB port of the board, like a new board, never from the app or over WiFi. So someone on your network cannot replace the program remotely.
+
+**Privacy**: once on your home WiFi, the creature asks GitHub, once a day and at each start-up, whether a new version exists. GitHub counts these reads, which gives an idea of how many creatures are in use. No identifier, setting or name is sent. As with any website, GitHub sees your Internet address; the workshop only sees totals.
 
 **Coming from 1.10 or an older version:**
 - Nothing to redo: name, WiFi, password, colours, schedule and Home Assistant are kept.

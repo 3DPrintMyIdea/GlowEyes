@@ -19,7 +19,9 @@ static_assert(creditContenu(PAGE_WEB, ">" CREDIT_AUTEUR "</a>") && creditContenu
 
 static WebServer srv(80);
 static DNSServer dns;
-static bool paOn = false, srvOn = false, majEnCours = false;
+static bool paOn = false, srvOn = false, majEnCours = false, envoiBon = false;
+static const char* envoiRefus = nullptr;                              // fichier .bin refusé : « SIGNATURE » ou « CARTE », traduit par l'appli
+static FichierSigne fichier;
 static uint32_t tDernierUsage = 0, tRedemarrer = 0;
 
 bool paActif() { return paOn; }
@@ -28,6 +30,8 @@ int paClients() {
 bool paMiseAJour() { return majEnCours; }
 
 static void envoyerEtat() {
+  static const uint8_t origine = majOrigine();
+  M.tAppli = millis() | 1; versionConfirmee();                         // l'appli répond : cette version est bonne
   if (X.maison || (paOn && srv.client().localIP() == WiFi.softAPIP())) appliOuverte = true;   // demandé par la page elle-même, pas par les sondes du téléphone
   JsonDocument d;
   d["nom"] = nomAppareil(); d["creature"] = CREATURES[PR.creature].nom; d["soins"] = nbSoins; d["hote_local"] = nomReseau(); d["wifi"] = nomWifi();
@@ -40,7 +44,7 @@ static void envoyerEtat() {
   remplirProg(d["prog"].to<JsonObject>());
   remplirReseau(d["reseau"].to<JsonObject>());
   JsonObject m = d["maj"].to<JsonObject>();
-  m["derniere"] = M.derniere; m["notes"] = M.notes; m["erreur"] = M.erreur; m["dispo"] = majDisponible(); m["en_cours"] = M.enCours;
+  m["derniere"] = M.derniere; m["notes"] = M.notes; m["erreur"] = M.erreur; m["dispo"] = majDisponible(); m["en_cours"] = M.enCours; m["auto"] = M.autoOn; m["origine"] = origine;
   JsonArray t = d["teintes"].to<JsonArray>();
   for (int i = 0; i < NB_TEINTES; i++) {
     JsonObject o = t.add<JsonObject>(); o["n"] = TEINTE_NOM[i];
@@ -123,11 +127,20 @@ static void demarrerServeur() {
     remiseAZero();
   });
   srv.on("/maj/verifier", HTTP_POST, [] { majVerifier(); envoyerEtat(); });
+  srv.on("/maj/auto", HTTP_POST, [] { JsonDocument d; if (!lire(d)) return; majAutoRegler(d["on"] | false); envoyerEtat(); });
   srv.on("/maj/installer", HTTP_POST, [] { majDemander(); srv.send(202, "text/plain", "OK"); });
+  srv.on("/maj/controle", HTTP_POST, [] {                             // fichier choisi dans l'appli : signature contrôlée avant tout envoi
+    JsonDocument d; if (!lire(d)) return;                              // {"carte", "version", "sha": hexa, "sig": base64} ; revérifié à la réception
+    const char* c = d["carte"] | ""; const char* x = d["sha"] | "";
+    uint8_t sha[32]; bool ok = strlen(x) == 64;
+    for (int i = 0; ok && i < 32; i++) { const char h[3] = { x[2 * i], x[2 * i + 1], 0 }; char* f; sha[i] = strtoul(h, &f, 16); ok = f == h + 2; }
+    srv.send(200, "text/plain", strcmp(c, CARTE_NOM) ? "CARTE" : ok && origineVerifier(c, d["version"] | "", sha, d["sig"] | "") == ORIGINE_VERIFIEE ? "OK" : "SIGNATURE");
+  });
   srv.on("/maj", HTTP_POST, [] {                                      // firmware envoyé depuis le navigateur
-    bool ok = !Update.hasError();
+    const bool ok = envoiBon;
     srv.sendHeader("Connection", "close");
-    srv.send(200, "text/plain", ok ? "OK" : Update.errorString());
+    srv.send(200, "text/plain", ok ? "OK" : envoiRefus ? envoiRefus : Update.errorString());
+    envoiBon = false; envoiRefus = nullptr;
     if (ok) { delay(500); ESP.restart(); }
     majEnCours = false;
     progressionFin(false);
@@ -135,14 +148,19 @@ static void demarrerServeur() {
     HTTPUpload& u = srv.upload();                                      // appelé pendant la réception, avant la garde commune : vérifié ici
     if (u.status == UPLOAD_FILE_START) G.envoiPermis = envoiAutorise(srv);
     if (!G.envoiPermis) return;
-    if (u.status == UPLOAD_FILE_START) { majEnCours = true; progressionDebut(); Update.begin(UPDATE_SIZE_UNKNOWN); }
+    if (u.status == UPLOAD_FILE_START) { majEnCours = true; envoiBon = false; envoiRefus = nullptr; progressionDebut(); fichier.debut(); Update.begin(UPDATE_SIZE_UNKNOWN); }
     else if (u.status == UPLOAD_FILE_WRITE) {
-      Update.write(u.buf, u.currentSize);
+      Update.write(u.buf, u.currentSize); fichier.suite(u.buf, u.currentSize);
       const int total = srv.clientContentLength();                     // taille de l'envoi (le fichier + quelques en-têtes)
       if (total > 0) progression(min(99LL, u.totalSize * 100LL / total));
     }
-    else if (u.status == UPLOAD_FILE_END) { if (Update.end(true)) progressionFin(true); }
-    else if (u.status == UPLOAD_FILE_ABORTED) { Update.abort(); majEnCours = false; progressionFin(false); }
+    else if (u.status == UPLOAD_FILE_END) {                            // la signature d'abord : rien ne démarre avant
+      const Origine o = fichier.fin(CARTE_NOM);
+      Serial.printf("fichier reçu : %s %s, %s\n", fichier.carte.c_str(), fichier.version.c_str(), o == ORIGINE_VERIFIEE ? "signature valable" : "REFUSÉ");
+      if (o != ORIGINE_VERIFIEE) { Update.abort(); envoiRefus = o == ORIGINE_FAUSSE && fichier.carte.length() && fichier.carte != CARTE_NOM ? "CARTE" : "SIGNATURE"; }
+      else if (Update.end(true)) { envoiBon = true; prefs.putUChar("m_orig", o); prefs.putString("m_orig_v", fichier.version); progressionFin(true); }
+    }
+    else if (u.status == UPLOAD_FILE_ABORTED) { Update.abort(); fichier.fermer(); majEnCours = false; progressionFin(false); }
   });
   srv.onNotFound(portail);
   srv.begin();
@@ -158,7 +176,7 @@ void paDemarrer() {
 #endif
   dns.setErrorReplyCode(DNSReplyCode::NoError);
   dns.start(53, "*", WiFi.softAPIP());
-  if (!reseauConfigure()) MDNS.begin(nomReseau().c_str());                    // avec le WiFi maison, ArduinoOTA le lance déjà
+  if (!reseauConfigure()) MDNS.begin(nomReseau().c_str());                    // avec le WiFi maison, reseau.h le lance déjà
   paOn = true; tDernierUsage = millis();
   if (batterieExterne()) WiFi.setSleep(false);
 #endif

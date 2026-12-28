@@ -1,4 +1,4 @@
-// WiFi maison + MQTT (découverte automatique dans Home Assistant) + heure Internet + mise à jour par le WiFi (ArduinoOTA).
+// WiFi maison + MQTT (découverte automatique dans Home Assistant) + heure Internet.
 // Tout se règle dans l'appli GlowEyes (section « Réseau maison & Home Assistant ») et reste en mémoire.
 // src/secrets.h (facultatif, modèle secrets_exemple.h) donne seulement les valeurs du premier démarrage.
 //
@@ -13,7 +13,6 @@
 #include <ping/ping_sock.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
-#include <ArduinoOTA.h>
 const char* accesMdp();              // acces.h : mot de passe de l'appareil
 #include <ESPmDNS.h>
 #include <esp_mac.h>
@@ -55,7 +54,7 @@ static PubSubClient mqtt(wifiClient);
 #endif
 static String ID, BASE, MAC6;                            // MAC6 : fin de la vraie MAC ; ID : la même, ou l'identifiant repris d'une ancienne version
 static uint32_t tEssai = 0, tPerte = 0, tRelance = 0;
-static bool otaPret = false, staEnPause = false;
+static bool mdnsPret = false, staEnPause = false;
 
 bool paMiseAJour();                                      // web.h
 int paClients();                                         // web.h
@@ -310,16 +309,6 @@ void reseauDemarrer() {
   WiFi.begin(W.ssid.c_str(), W.mdp.c_str());
   if (W.batExt) WiFi.setSleep(false);                    // batterie externe : radio toujours active, ≈ 80 mA tirés en continu
   mqtt.setServer(W.hote.c_str(), W.port); mqtt.setCallback(recu); mqtt.setBufferSize(1536); mqtt.setSocketTimeout(2);
-  ArduinoOTA.setHostname(nomReseau().c_str());
-#ifdef OTA_MDP
-  ArduinoOTA.setPassword(OTA_MDP);
-#else
-  ArduinoOTA.setPassword(accesMdp());                    // sinon le mot de passe de l'appareil : jamais ouvert à tous
-#endif
-  ArduinoOTA.onStart([] { progressionDebut(); });
-  ArduinoOTA.onProgress([](unsigned int p, unsigned int t) { if (t) progression(p * 100ULL / t); });
-  ArduinoOTA.onEnd([] { progressionFin(true); });
-  ArduinoOTA.onError([](ota_error_t) { progressionFin(false); });
   tPerte = millis();
 }
 
@@ -397,13 +386,12 @@ void reseauBoucle() {
     Serial.println("WiFi maison : la box ne repond plus, nouvelle connexion");
     WiFi.disconnect(false, false); etait = false; reconnecter(); return;
   }
-  if (!otaPret) {
-    ArduinoOTA.begin(); otaPret = true; MDNS.addService("http", "tcp", 80);   // appli : http://gloweyes.local
+  if (!mdnsPret) {
+    MDNS.begin(nomReseau().c_str()); mdnsPret = true; MDNS.addService("http", "tcp", 80);   // appli : http://gloweyes.local
     configTzTime(P.tz, "pool.ntp.org", "time.cloudflare.com");
     if (WiFi.channel() != prefs.getUChar("w_canal", 0)) prefs.putUChar("w_canal", WiFi.channel());
     Serial.printf("WiFi maison : %s, canal %d, %d dBm\n", WiFi.localIP().toString().c_str(), (int)WiFi.channel(), (int)WiFi.RSSI());
   }
-  ArduinoOTA.handle();
   // Serveur éteint : chaque essai arrête les yeux jusqu'à la limite (MQTT_ATTENTE_MS). Toutes les 30 s, puis toutes les 2 min après 4 échecs.
   static uint8_t echecs = 0;
   if (mqtt.connected()) echecs = 0;
