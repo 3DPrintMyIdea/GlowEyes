@@ -30,6 +30,8 @@ GlowEyes helped you? You can buy the workshop a coffee: it funds test screens an
 - **Online updates** from this repository's GitHub releases (app or Home Assistant), optional automatic updates (off by default), or upload an official `.bin` from the browser.
 - **Signed firmware** (1.12 and later): over the air, the board only accepts files signed by the workshop. Your own builds go through the USB port.
 
+- **Optional pack, GlowEyes+** (1.19 and later): more than 20 special eyes, animated moods, and the "Another creature" setting to fit your own models. [What is in it](https://3dprintmyidea.fr/gloweyes/licence/?l=en). The free version keeps all the features above. The code of the pack is not in this repository.
+
 ## Boards
 
 | PlatformIO env | Board | Notes |
@@ -80,6 +82,8 @@ Yeux animés pour créatures imprimées en 3D (un renne pour commencer, d'autres
 **⚡ [Installation en un clic](https://3dprintmyidea.fr/gloweyes/)** : les pièces, le câblage et un bouton d'installation sur une seule page, depuis un PC ou un Mac avec Chrome ou Edge.
 
 **👉 [Guide de montage en français](docs/GUIDE_FR.md)** : matériel, câblage, installation du programme depuis le navigateur, appli, intégration des yeux.
+
+**En option, GlowEyes+** (1.19 et plus) : plus de 20 regards spéciaux, des humeurs animées et le réglage « Autre créature » pour équiper vos propres modèles. [Ce qu'il contient](https://3dprintmyidea.fr/gloweyes/licence/?l=fr). La version gratuite garde toutes ses fonctions. Le code du pack n'est pas dans ce dépôt.
 
 GlowEyes vous a servi ? Vous pouvez [offrir un café à l'atelier sur Ko-fi](https://ko-fi.com/3dprintmyidea) : il finance les écrans de test et les prochaines créatures.
 

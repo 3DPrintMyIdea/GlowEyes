@@ -129,10 +129,15 @@ static bool autorise(WebServer& s) {
   return memeOrigine(s.header("Origin"), s.hostHeader()) && (parWifiAppareil(s) || cookieBon(s.header("Cookie")));
 }
 
+bool reglagesVerrouilles();                              // PRO : réglages fermés par le revendeur
 static bool envoiAutorise(WebServer& s) {
-  return autorise(s);
+  return autorise(s) && !reglagesVerrouilles();
 }
 
+static bool permisVerrouille(const String& u) {           // réglages verrouillés : ce qui ne change rien reste possible
+  for (const char* p : {"/pro", "/acces", "/acces/code", "/acces/accueil", "/relais", "/heure", "/langue", "/cligner", "/clin", "/maj/verifier"}) if (u == p) return true;
+  return false;
+}
 static bool ouvertATous(const String& u) {
   for (const char* p : {"/", "/acces", "/acces/code", "/acces/accueil", "/acces/relais", "/icone.png", "/icone.svg", "/logo.svg", "/renne.webp"}) if (u == p) return true;
   return false;
@@ -147,7 +152,10 @@ static void gardeInstaller(WebServer& s) {
   s.addMiddleware([](WebServer& s, Middleware::Callback suite) {
     s.sendHeader("X-Frame-Options", "DENY");
     if (paOn && s.client().localIP() == WiFi.softAPIP() && !parWifiAppareil(s)) { portail(); return true; }   // sondes du portail captif, sites détournés : renvoi vers la page
-    if (ouvertATous(s.uri()) || autorise(s)) return suite();
+    if (ouvertATous(s.uri()) || autorise(s)) {
+      if (s.method() == HTTP_POST && !permisVerrouille(s.uri()) && reglagesVerrouilles()) { s.sendHeader("Cache-Control", "no-store"); s.send(423, "text/plain", "VERROU"); return true; }
+      return suite();
+    }
     s.sendHeader("Cache-Control", "no-store"); s.send(401, "text/plain", "acces");
     return true;
   });

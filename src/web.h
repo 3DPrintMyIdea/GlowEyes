@@ -17,7 +17,7 @@ static_assert(creditContenu(PAGE_WEB, ">" CREDIT_AUTEUR "</a>") && creditContenu
               "Required Notice (LICENSE): the app footer must keep the 3DPrint My Idea credit / garder la mention 3DPrint My Idea en bas de l'appli");
 #include "icone.h"
 
-static WebServer srv(80);
+static WebServer srv(80); static bool srvPause = false;
 static DNSServer dns;
 static bool paOn = false, srvOn = false, majEnCours = false, envoiBon = false;
 static const char* envoiRefus = nullptr;                              // fichier .bin refusé : « SIGNATURE » ou « CARTE », traduit par l'appli
@@ -34,17 +34,18 @@ static void envoyerEtat() {
   M.tAppli = millis() | 1; versionConfirmee();                         // l'appli répond : cette version est bonne
   if (X.maison || (paOn && srv.client().localIP() == WiFi.softAPIP())) appliOuverte = true;   // demandé par la page elle-même, pas par les sondes du téléphone
   JsonDocument d;
-  d["nom"] = nomAppareil(); d["creature"] = CREATURES[PR.creature].nom; d["soins"] = nbSoins; d["hote_local"] = nomReseau(); d["wifi"] = nomWifi();
+  d["nom"] = nomAppareil(); d["creature"] = cre().nom; d["soins"] = nbSoins; d["hote_local"] = nomReseau(); d["wifi"] = nomWifi();
   d["langue"] = langue == 1 ? "fr" : langue == 2 ? "en" : "";
   JsonArray st = d["styles"].to<JsonArray>(); for (int i = 0; i < NB_STYLES; i++) st.add(STYLES[i]);
-  JsonArray cr = d["creatures"].to<JsonArray>(); for (int i = 0; i < NB_CREATURES; i++) if (i < CREATURES_APPLI || i == PR.creature) cr.add(CREATURES[i].nom); d["version"] = VERSION_RENNE; d["credit"] = CREDIT_LIGNE; d["carte"] = CARTE_NOM; d["depot"] = DEPOT_GITHUB;
+  JsonArray cr = d["creatures"].to<JsonArray>(); for (int i = 0; i < NB_CREATURES; i++) if (i < CREATURES_APPLI) cr.add(CREATURES[i].nom); d["version"] = VERSION_RENNE; d["credit"] = CREDIT_LIGNE; d["carte"] = CARTE_NOM; d["depot"] = DEPOT_GITHUB;
   remplirYeux(d["yeux"].to<JsonObject>());
   remplirNez(d["nez"].to<JsonObject>());
   remplirAnim(d["anim"].to<JsonObject>());
+  remplirPack(d["pack"].to<JsonObject>());
   remplirProg(d["prog"].to<JsonObject>());
   remplirReseau(d["reseau"].to<JsonObject>());
   JsonObject m = d["maj"].to<JsonObject>();
-  m["derniere"] = M.derniere; m["notes"] = M.notes; m["erreur"] = M.erreur; m["dispo"] = majDisponible(); m["en_cours"] = M.enCours; m["auto"] = M.autoOn; m["origine"] = origine;
+  m["derniere"] = M.derniere; m["notes"] = M.notes; m["erreur"] = M.erreur; m["bas"] = prefs.getUShort("m_bas", 0); m["dispo"] = majDisponible(); m["en_cours"] = M.enCours; m["auto"] = M.autoOn; m["origine"] = origine;
   JsonArray t = d["teintes"].to<JsonArray>();
   for (int i = 0; i < NB_TEINTES; i++) {
     JsonObject o = t.add<JsonObject>(); o["n"] = TEINTE_NOM[i];
@@ -52,7 +53,8 @@ static void envoyerEtat() {
   }
   JsonArray e = d["effets"].to<JsonArray>(); for (int i = 0; i < NB_NEZ_EFFETS; i++) e.add(NEZ_EFFETS[i]);
   if (PIN_VBAT >= 0) d["batterie"] = vbat_mV();
-  d["rssi"] = WiFi.RSSI(); d["duree_s"] = millis() / 1000;
+  d["rssi"] = WiFi.RSSI(); d["duree_s"] = millis() / 1000; d["reveil"] = (int)esp_reset_reason();   // 1 branché, 3 redémarré exprès, 4 à 7 plantage, 9 tension trop basse
+ 
   d["ips"] = roundf(imagesParSeconde * 10) / 10; d["memoire"] = ESP.getFreeHeap(); d["bloc"] = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);   // diagnostic : RAM libre
   d["pa_min"] = batterieExterne() ? 0 : PA_DUREE_MIN; d["pa"] = paOn;
   String out; serializeJson(d, out);
@@ -105,6 +107,21 @@ static void demarrerServeur() {
   srv.on("/yeux", HTTP_POST, [] { commande(commandeYeux); });
   srv.on("/nez", HTTP_POST, [] { commande(commandeNez); });
   srv.on("/anim", HTTP_POST, [] { commande(commandeAnim); });
+  srv.on("/pack", HTTP_POST, [] {                                     // option « GlowEyes+ » : clé ou réglages
+    JsonDocument d; if (!lire(d)) return;
+    if (d["cle"].is<const char*>()) { if (licenceActiver(d["cle"].as<String>())) envoyerEtat(); else srv.send(400, "text/plain", "CLE"); return; }
+    if (d["verifier"] | false) { licDemandee = true; srv.send(204); return; }
+    if (d["telecharger"] | false) { editionDemander(500); envoyerEtat(); return; }
+    if (d["essai"] | false) { if (essaiCommencer()) envoyerEtat(); else srv.send(403, "text/plain", "ESSAI"); return; }
+    if (!packOuvert) { srv.send(403, "text/plain", "PACK"); return; }
+    commandePack(d.as<JsonVariantConst>()); if (d["etat"] | false) envoyerEtat(); else srv.send(204);
+  });
+  srv.on("/suivi", HTTP_POST, [] { JsonDocument d; if (!lire(d)) return; suiviRegler(d["ok"] | false); envoyerEtat(); });   // statistiques acceptées ou refusées
+  srv.on("/angle", HTTP_POST, [] {                                    // envoyé en continu pendant qu'on tourne le disque : réponse vide
+    JsonDocument d; if (!lire(d)) return;
+    if (!packOuvert) { srv.send(403, "text/plain", "PACK"); return; }
+    commandeAngle(d["g"] | (int)angleG, d["d"] | (int)angleD, d["mire"].is<bool>() ? (int)d["mire"].as<bool>() : -1); srv.send(204);
+  });
   srv.on("/prog", HTTP_POST, [] { commande(commandeProg); });
   srv.on("/heure", HTTP_POST, [] { JsonDocument d; if (!lire(d)) return; reglerHeure((time_t)d["t"].as<uint32_t>()); envoyerEtat(); });
   srv.on("/langue", HTTP_POST, [] {                                   // {"l": "fr" | "en"} : langue du téléphone, pour l'écran de test
@@ -148,7 +165,7 @@ static void demarrerServeur() {
     HTTPUpload& u = srv.upload();                                      // appelé pendant la réception, avant la garde commune : vérifié ici
     if (u.status == UPLOAD_FILE_START) G.envoiPermis = envoiAutorise(srv);
     if (!G.envoiPermis) return;
-    if (u.status == UPLOAD_FILE_START) { majEnCours = true; envoiBon = false; envoiRefus = nullptr; progressionDebut(); fichier.debut(); Update.begin(UPDATE_SIZE_UNKNOWN); }
+    if (u.status == UPLOAD_FILE_START) { majEnCours = true; envoiBon = false; envoiRefus = nullptr; progressionDebut(); memoireRendre(); fichier.debut(); Update.begin(UPDATE_SIZE_UNKNOWN); }
     else if (u.status == UPLOAD_FILE_WRITE) {
       Update.write(u.buf, u.currentSize); fichier.suite(u.buf, u.currentSize);
       const int total = srv.clientContentLength();                     // taille de l'envoi (le fichier + quelques en-têtes)
@@ -193,6 +210,10 @@ void paArreter() {
   Serial.println("point d'accès coupé");
 }
 
+void appliPause(bool oui) {                                               // pendant une mise à jour en ligne : plus personne à la porte
+  if (!srvOn || oui == srvPause) return;
+  srvPause = oui; if (oui) srv.stop(); else srv.begin();
+}
 void paBoucle() {
   if (tRedemarrer && millis() - tRedemarrer > 1500) ESP.restart();
   if (paOn) {
@@ -200,5 +221,5 @@ void paBoucle() {
     if (WiFi.softAPgetStationNum() > 0) tDernierUsage = millis();
     if (PA_DUREE_MIN > 0 && !batterieExterne() && millis() - tDernierUsage > PA_DUREE_MIN * 60000UL) paArreter();
   }
-  if (srvOn) srv.handleClient();
+  if (srvOn && !srvPause) srv.handleClient();
 }

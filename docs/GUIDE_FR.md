@@ -182,6 +182,19 @@ Désormais, chaque appareil a son propre mot de passe, et il faut **être devant
 - **Home Assistant** passe par votre serveur MQTT, avec son propre mot de passe : aucun code n'est demandé de ce côté.
 - **Les limites** : cette protection écarte les curieux, elle ne remplace pas un bon mot de passe sur votre box. L'appli n'est pas chiffrée sur le réseau local, comme beaucoup de petits objets connectés. N'ouvrez jamais la créature vers Internet dans les réglages de la box ; pour la piloter à distance, passez par Home Assistant.
 
+### GlowEyes+, le pack en option (1.19 et plus)
+
+La version gratuite fonctionne avec le réglage **Renne** et garde toutes ses fonctions. Le pack GlowEyes+ ajoute :
+- plus de 20 regards spéciaux : animaux, magiques et Halloween ;
+- 10 humeurs animées, seules ou en séquence ;
+- le réglage **Autre créature** : angle, position et taille de chaque œil, forme des paupières, fond de l'œil.
+
+**Essai gratuit** : onglet Réglages, **Option**, puis « Essayer 30 minutes ». Il sert une seule fois par appareil et demande le WiFi de la maison. À la fin, la version gratuite revient toute seule.
+
+Le pack s'achète une fois, à vie pour l'appareil : [prix et contenu](https://3dprintmyidea.fr/gloweyes/licence/?l=fr). Il marche sur toutes les cartes, mais les animations sont nettement moins fluides sur l'ESP32-C3 : faites l'essai avant d'acheter.
+
+**Vie privée** : l'essai et l'achat envoient à 3dprintmyidea.fr le numéro de l'appareil, tiré de sa puce. L'appli demande aussi si la carte peut indiquer chaque jour sa version, son modèle et sa créature. Sans votre accord, cette information n'est pas envoyée.
+
 ### L'appli sur l'écran d'accueil
 
 Rien à installer depuis un magasin d'applications : l'appli s'ajoute à l'écran d'accueil avec son icône. Sur le WiFi de la maison, ouvrez d'abord **http://\<nom\>.local** : cette adresse ne change jamais.

@@ -9,7 +9,14 @@ Import("env")  # noqa: F821  (fourni par PlatformIO)
 
 src = os.path.join(env.subst("$PROJECT_DIR"), "src")  # noqa: F821
 page = open(os.path.join(src, "page_web.h"), encoding="utf-8").read()
-html = re.search(r'R"=====\((.*)\)====="', page, re.S).group(1).encode("utf-8")
+page = re.search(r'R"=====\((.*)\)====="', page, re.S).group(1)
+# Version compilée : -DEDITION=n, sinon celle de config.h. Le bloc entre marqueurs « pro » n'existe que dans la version PRO.
+drapeaux = env.subst("$BUILD_FLAGS") + " " + os.environ.get("PLATFORMIO_BUILD_FLAGS", "")  # noqa: F821
+edition = int((re.findall(r"EDITION=(\d)", drapeaux) or re.findall(r"#define EDITION\s+(\d)", open(os.path.join(src, "config.h"), encoding="utf-8").read()))[-1])
+if edition < 2:
+    page = re.sub(r"<!--pro-->.*?<!--/pro-->\n?|/\*pro\*/.*?/\*/pro\*/\n?", "", page, flags=re.S)
+page = re.sub(r"<!--/?pro-->|/\*/?pro\*/", "", page)
+html = page.encode("utf-8")
 for motif in (b">3DPrint My Idea</a>", b'href="https://makerworld.com/en/@3DPrintMyIDea"'):
     if motif not in html:   # même verrou que le static_assert de web.h (Required Notice, voir LICENSE)
         raise SystemExit("page_web.h : keep the 3DPrint My Idea credit as is / garder la mention 3DPrint My Idea")

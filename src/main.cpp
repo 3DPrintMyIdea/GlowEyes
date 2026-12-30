@@ -620,6 +620,8 @@ static Preferences prefs;
 
 #include "nez.h"
 
+void licenceBoucle();                                                  // licence.h
+void packCharger();                                                    // pack_absent.h
 void sauver() {
   prefs.putChar("teinte", teinteIdx); prefs.putBytes("perso", teintePerso, 3); prefs.putUChar("lum", E.lum);
   prefs.putBool("yeux", E.yeuxOn);
@@ -637,6 +639,8 @@ void sauver() {
 #include "programme.h"     // plages horaires
 #include "reseau.h"        // WiFi maison, MQTT, NTP
 #include "maj.h"           // mise à jour en ligne (GitHub)
+#include "licence.h"       // clés : ce qui fait passer à GlowEyes+ ou PRO
+#include "pack_absent.h"   // leurs options ne sont pas dans cette version
 #include "acces.h"         // nom et mot de passe WiFi propres à l'appareil, QR code, console
 #include "web.h"           // point d'accès GlowEyes + appli web
 
@@ -645,6 +649,7 @@ void charger() {
   majAutoCharger();
   if (!prefs.isKey("ecran")) prefs.putUChar("ecran", prefs.isKey("pa_mdp") || appareilConnu() ? ECRAN_ROND : ECRAN_AUTO);   // réglé avant la 1.11 : il ne se retourne pas
   modeleEcran = min<uint8_t>(prefs.getUChar("ecran", ECRAN_AUTO), ECRAN_CARRE);
+  packCharger();
   accesCharger(); gardeCharger();                                                      // en premier : reconnaît un appareil déjà réglé
   reseauCharger(); programmeCharger();
   langue = prefs.getUChar("langue", 0) % 3;
@@ -758,6 +763,7 @@ void loop() {
   static uint32_t dernier = 0, controleBatt = 0;
   reseauBoucle();
   paBoucle();
+  if (!paMiseAJour()) licenceBoucle();
   majBoucle();
   if (paMiseAJour()) return;                                           // firmware en cours de réception : on ne dessine plus
   uint32_t t = millis();

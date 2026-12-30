@@ -182,6 +182,19 @@ Now each device has its own password, and you must **be in front of the creature
 - **Home Assistant** goes through your MQTT server, with its own password: no code is asked on that side.
 - **What it does not do**: this keeps curious people out, it does not replace a good password on your router. The app is not encrypted on the local network, like many small connected devices. Never open the creature to the Internet in your router settings; to control it from afar, use Home Assistant.
 
+### GlowEyes+, the optional pack (1.19 and later)
+
+The free version works with the **Reindeer** setting and keeps all its features. The GlowEyes+ pack adds:
+- more than 20 special eyes: animals, magic and Halloween;
+- 10 animated moods, alone or in sequence;
+- the **Another creature** setting: angle, position and size of each eye, eyelid shape, eye background.
+
+**Free trial**: Settings tab, **Add-on**, then "Try it for 30 minutes". It works once per device and needs your home WiFi. When it ends, the free version comes back by itself.
+
+The pack is bought once, for the life of the device: [price and contents](https://3dprintmyidea.fr/gloweyes/licence/?l=en). It runs on every board, but the animations are clearly less smooth on the ESP32-C3: try it before buying.
+
+**Privacy**: the trial and the purchase send 3dprintmyidea.fr the device number, taken from its chip. The app also asks whether the board may report its version, model and creature every day. Without your consent, this information is not sent.
+
 ### The app on your home screen
 
 Nothing to install from an app store: the app can be added to the home screen with its own icon. On your home WiFi, first open **http://\<name\>.local**: this address never changes.

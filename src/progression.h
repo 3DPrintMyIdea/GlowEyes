@@ -57,7 +57,7 @@ void progression(int p) {
   progPct = p;
 }
 
-void progressionFin(bool ok) {
+void progressionFin(bool ok, bool yeux = true) {
   if (progPct < 0) return;
   for (int k = 0; k < 2; k++) {
     LGFX_Device* e = progEcran(k);
@@ -70,6 +70,6 @@ void progressionFin(bool ok) {
   progPct = -1;
   if (ok) { delay(600); return; }                                      // le redémarrage suit
   delay(1500);
-  if (progYeux) ouvrirYeux();                                          // échec : les yeux reviennent comme avant
+  if (progYeux && yeux) ouvrirYeux();                                          // échec : les yeux reviennent comme avant
   else { luminosite(0); ecranG.sleep(); ecranD.sleep(); }
 }

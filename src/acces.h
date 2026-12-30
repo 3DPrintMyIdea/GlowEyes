@@ -93,9 +93,16 @@ void accesCharger() {                                    // avant le WiFi, régl
 void remiseAZero() {
   Serial.println("remise à zéro"); Serial.flush();
   if (mqtt.connected()) { mqtt.publish((BASE + "/dispo").c_str(), "offline", true); mqtt.disconnect(); }
+  String cles[2]; for (int i = 0; i < 2; i++) cles[i] = prefs.getString(LIC_CLE[i], "");      // les clés appartiennent à la carte : elles restent
+  const uint16_t essai = prefs.getUShort("pack_essai", 0);              // l'essai gratuit aussi : il ne sert qu'une fois
   prefs.end();
   WiFi.mode(WIFI_OFF);
   nvs_flash_erase();
+  if ((cles[0].length() || cles[1].length() || essai) && nvs_flash_init() == ESP_OK && prefs.begin("renne", false)) {
+    for (int i = 0; i < 2; i++) if (cles[i].length()) prefs.putString(LIC_CLE[i], cles[i]);
+    if (essai) prefs.putUShort("pack_essai", essai);
+    prefs.end();
+  }
   ESP.restart();
 }
 
@@ -293,9 +300,16 @@ void accesFin() {                                        // retour aux yeux (ou 
 void accesDemarrer() {                                   // fin de setup() : point d'accès allumé, écran de test passé
   accesConsole();
   if (paActif() && (X.rappel || !X.vu)) accesMontrer();
-  else X.attendMaison = QR_MAISON_MS > 0 && reseauConfigure() && esp_reset_reason() != ESP_RST_DEEPSLEEP;
+  else X.attendMaison = QR_MAISON_MS > 0 && !accesMasques() && reseauConfigure() && esp_reset_reason() != ESP_RST_DEEPSLEEP;
 }
 
+int sommes = 0; uint32_t tSomme = 0, dSomme = 0;                          // échanges passés paupières fermées, et durée du dernier
+void yeuxSomnoler(bool oui) {
+  if (oui) tSomme = millis(); else dSomme = millis() - tSomme;
+  if (!yeuxVisibles() || X.affiche || mireVisible() || !img.getBuffer()) return;
+  if (oui) { for (int k = 1; k <= 6; k++) { E.paupiere = max(E.paupiere, k / 6.f); dessiner(millis()); } sommes++; }
+  else { E.paupiere = 1; E.clign = 0; E.tClign = millis() - 110; }       // elles se rouvrent comme à la fin d'un clignement
+}
 bool accesBoucle(uint32_t t) {                           // vrai tant que les accès sont affichés à la place des yeux
   if (X.compte && t > 8000) { X.compte = false; prefs.putUChar("pa_on", 0); }     // resté allumé : ce n'était pas un allumage rapide
   if (telephoneRecu && !X.vu) { X.vu = true; prefs.putBool("pa_vu", true); }
@@ -315,7 +329,7 @@ bool accesBoucle(uint32_t t) {                           // vrai tant que les ac
     if (telephoneRecu != X.recuTraite) { X.recuTraite = telephoneRecu; X.tVisite = millis() | 1; appliOuverte = false; }
     if (!X.tVisite || millis() - X.tVisite < ATTENTE_PAGE_MS) return false;
     X.tVisite = 0;
-    if (appliOuverte || paClients() == 0 || !yeuxVisibles()) return false;
+    if (accesMasques() || appliOuverte || paClients() == 0 || !yeuxVisibles()) return false;
     X.tTelephone = millis() | 1; X.dureePage = QR_VISITE_MS;
     accesMontrerPage();
     return X.affiche;
