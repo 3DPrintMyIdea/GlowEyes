@@ -12,6 +12,8 @@
 #include <DNSServer.h>
 #include <ESPmDNS.h>
 #include <Update.h>
+#include <lwip/tcpip.h>
+#include <lwip/priv/tcp_priv.h>
 #include "page_web.h"      // source lisible (sert aux vérifications à la compilation)
 #include "page_web_gz.h"   // ce qui est réellement envoyé : la même page en gzip
 #include "renne_appli.h"   // tête de renne de l'appli (WebP)
@@ -32,6 +34,21 @@ int paClients() {
   return paOn ? WiFi.softAPgetStationNum() : 0; }
 bool paMiseAJour() { return majEnCours; }
 
+// Tout ce qui est long part au rythme de la liaison, sans jamais l'attendre : les yeux continuent de bouger. Bloqué 6 s, ou 25 s en tout : le téléphone redemandera.
+void imageBoucle();                                                     // main.cpp
+static bool envoyerDoux(const char* b, size_t n) {
+  NetworkClient& c = srv.client(); const uint32_t t0 = millis(); uint32_t avance = t0;
+  const uint32_t garde = constrain((int)ESP.getFreeHeap() - 5000, 10000, 40000);     // ce qui est en route sur le réseau : 5 ko environ
+  size_t i = 0; while (i < n && c.fd() >= 0 && millis() - avance < 6000 && millis() - t0 < 25000) {
+    if (ESP.getFreeHeap() > garde || millis() - avance > 150) {        // mémoire juste : on laisse d'abord partir ce qui est en route
+      const int r = send(c.fd(), b + i, min<size_t>(1436, n - i), MSG_DONTWAIT);
+      if (r > 0) { i += r; avance = millis(); continue; }
+      if (r == 0 || (errno != EAGAIN && errno != EWOULDBLOCK)) break;
+    }
+    imageBoucle(); delay(2);
+  }
+  return i == n;
+}
 static void envoyerEtat() {
   static const uint8_t origine = majOrigine();
   M.tAppli = millis() | 1; versionConfirmee();                         // l'appli répond : cette version est bonne
@@ -61,11 +78,12 @@ static void envoyerEtat() {
   d["rssi"] = WiFi.RSSI(); d["duree_s"] = millis() / 1000; d["reveil"] = (int)esp_reset_reason();   // 1 branché, 3 redémarré exprès, 4 à 7 plantage, 9 tension trop basse
  
   d["ips"] = roundf(imagesParSeconde * 10) / 10; d["memoire"] = ESP.getFreeHeap(); d["bloc"] = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);   // diagnostic : RAM libre
+  remplirDemarrages(d);
   d["pa_min"] = batterieExterne() || W.paTjrs ? 0 : W.paDuree; d["pa"] = paOn;
   out.reserve(measureJson(d) + 1); serializeJson(d, out);
   }
-  srv.sendHeader("Cache-Control", "no-store");
-  srv.send(200, "application/json", out);
+  srv.sendHeader("Cache-Control", "no-store"); srv.setContentLength(out.length());
+  srv.send(200, "application/json", ""); envoyerDoux(out.c_str(), out.length());
 }
 
 static bool lire(JsonDocument& d) {
@@ -100,15 +118,7 @@ static void scanner() {                                               // réseau
   String out; serializeJson(d, out); srv.send(200, "application/json", out);
 }
 
-// La page (40 ko) part par morceaux, au rythme de la liaison : sur un signal faible, elle occupait toute la mémoire.
-static void envoyerPage() {
-  srv.setContentLength(sizeof PAGE_WEB_GZ); srv.send(200, "text/html", "");
-  const uint32_t t0 = millis(); uint32_t attente = 0;
-  for (size_t i = 0; i < sizeof PAGE_WEB_GZ && srv.client().connected() && millis() - t0 < 12000;) {
-    if (ESP.getFreeHeap() < 13000 && attente < 2000) { delay(4); attente += 4; continue; }
-    const size_t n = min<size_t>(1436, sizeof PAGE_WEB_GZ - i); srv.sendContent_P((const char*)PAGE_WEB_GZ + i, n); i += n;
-  }
-}
+static void envoyerPage() { srv.setContentLength(sizeof PAGE_WEB_GZ); srv.send(200, "text/html", ""); envoyerDoux((const char*)PAGE_WEB_GZ, sizeof PAGE_WEB_GZ); }
 static void demarrerServeur() {
   if (srvOn) return;
   static bool pose = false; if (!pose) { pose = true; gardeInstaller(srv); }
@@ -150,9 +160,10 @@ static void demarrerServeur() {
   srv.on("/scan", HTTP_GET, scanner);
   srv.on("/reseau", HTTP_POST, [] {                                   // nouveaux réglages : redémarrage dans 1,5 s
     JsonDocument d; if (!lire(d)) return;
-    if (d["pa_tjrs"].is<bool>() || d["pa_dur"].is<int>()) {                                    // celui-ci s'applique tout de suite, sans redémarrer
+    if (d["pa_tjrs"].is<bool>() || d["pa_dur"].is<int>() || d["wifi_eco"].is<bool>()) {                                    // celui-ci s'applique tout de suite, sans redémarrer
       if (d["pa_tjrs"].is<bool>()) { W.paTjrs = d["pa_tjrs"]; prefs.putBool("pa_tjrs", W.paTjrs); }
       if (d["pa_dur"].is<int>()) { W.paDuree = constrain(d["pa_dur"].as<int>(), 1, 240); prefs.putUChar("pa_dur", W.paDuree); }
+      if (d["wifi_eco"].is<bool>()) { radioEcoVoulu = d["wifi_eco"]; prefs.putBool("w_eco", radioEcoVoulu); radioPuissance(); }
       tDernierUsage = millis();
       envoyerEtat(); if (W.paTjrs && !paOn) paDemarrer(); return;
     }
@@ -212,7 +223,7 @@ static void demarrerServeur() {
 
 void paDemarrer() {
 #if PA_ACTIF
-  WiFi.softAP(nomWifi().c_str(), X.mdp.c_str(), canalMaison(), 0, 4);
+  WiFi.softAP(nomWifi().c_str(), X.mdp.c_str(), canalMaison(), 0, 4); radioPuissance();
   delay(100);
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 4, 2)
   WiFi.AP.enableDhcpCaptivePortal();                                 // option DHCP 114 : le téléphone ouvre la page dès la connexion
@@ -246,7 +257,7 @@ void reservePoser() { reserveMem = malloc(4096); }                     // dès l
 // La bibliothèque laisse le WiFi empiler 32 paquets de 1,6 ko dans chaque sens : plus que toute la mémoire libre. outils_build/page_gz.py fait passer l'appel ici.
 extern "C" esp_err_t __real_esp_wifi_init(const wifi_init_config_t* c);
 extern "C" esp_err_t __wrap_esp_wifi_init(const wifi_init_config_t* c) {
-  wifi_init_config_t d = *c; d.dynamic_tx_buf_num = min<int>(d.dynamic_tx_buf_num, 12); d.dynamic_rx_buf_num = min<int>(d.dynamic_rx_buf_num, 14); return __real_esp_wifi_init(&d);
+  wifi_init_config_t d = *c; d.dynamic_tx_buf_num = min<int>(d.dynamic_tx_buf_num, 8); d.dynamic_rx_buf_num = min<int>(d.dynamic_rx_buf_num, 10); return __real_esp_wifi_init(&d);
 }
 static void reserveReprendre() {
   static bool pose = false; if (!pose) { pose = true; std::set_new_handler([] { if (reserveMem) { free(reserveMem); reserveMem = nullptr; } else std::set_new_handler(nullptr); }); }
@@ -260,6 +271,19 @@ static void paSecours() {
   if (reseauConnecte()) { tBox = millis(); relie = true; if (paOn && !W.paTjrs && !X.affiche && millis() - tDernierUsage > W.paDuree * 60000UL) { paArreter(); if (batterieExterne()) WiFi.setSleep(false); } }
   else if (!paOn && relie && !M.enCours && millis() - tBox > 60000) { Serial.println("box perdue : WiFi de la creature rouvert"); paDemarrer(); }
 }
+// Un envoi sans réponse (téléphone parti, Home Assistant sur un WiFi trop faible) est refait 12 fois, plusieurs minutes, et garde 6 Ko. On l'abandonne
+// après 3 essais, 2 si la mémoire manque. Seulement les échanges déjà terminés de notre côté (plus aucune fonction ne les suit : callback_arg vide).
+static void envoisMorts() {
+  static uint32_t t = 0; if (millis() - t < 1000) return;
+  t = millis(); const int essais = ESP.getFreeHeap() < 24000 ? 2 : 3; int n = 0;
+  LOCK_TCPIP_CORE();
+  for (tcp_pcb* p = tcp_active_pcbs; p && n < 16;) {
+    if (!p->callback_arg && p->nrtx >= essais && (p->state == FIN_WAIT_1 || p->state == CLOSING || p->state == LAST_ACK)) { tcp_abort(p); n++; p = tcp_active_pcbs; }
+    else p = p->next;
+  }
+  UNLOCK_TCPIP_CORE();
+  if (n) Serial.printf("%d envoi(s) sans reponse abandonne(s), %u ko libres\n", n, (unsigned)(ESP.getFreeHeap() / 1024));
+}
 void paBoucle() {
   paSecours();
   if (tRedemarrer && millis() - tRedemarrer > 1500) ESP.restart();
@@ -269,7 +293,7 @@ void paBoucle() {
     if (!batterieExterne() && !W.paTjrs && millis() - tDernierUsage > W.paDuree * 60000UL) paArreter();
   }
   // Liaison faible : ce qui n'est pas encore parti occupe la mémoire. Le téléphone suivant attend un instant (5 s en général) plutôt que de l'épuiser.
-  static uint32_t tServi = 0; reserveReprendre();
+  static uint32_t tServi = 0; reserveReprendre(); envoisMorts();
   const uint32_t libre = ESP.getFreeHeap(); const bool attendu = millis() - tServi > 5000;
-  if (srvOn && !srvPause && libre > (attendu ? 11000 : 18000) && ESP.getMaxAllocHeap() > (attendu ? 5000 : 7000)) { tServi = millis(); srv.handleClient(); }
+  if (srvOn && !srvPause && libre > (attendu ? 11000 : 20000) && ESP.getMaxAllocHeap() > (attendu ? 2500 : 4000)) { tServi = millis(); srv.handleClient(); }
 }

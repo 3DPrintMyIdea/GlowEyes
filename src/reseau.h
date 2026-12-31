@@ -72,6 +72,7 @@ static uint32_t tEssai = 0, tPerte = 0, tRelance = 0;
 static bool mdnsPret = false, staEnPause = false;
 
 bool paMiseAJour();                                      // web.h
+extern bool radioEcoVoulu; void radioPuissance();          // demarrages.h
 int paClients(); bool paActif();                         // web.h
 void majDemander();                                      // maj.h
 void remplirMaj(JsonObject d);
@@ -86,7 +87,7 @@ void reseauCharger() {
   W.ssid = prefs.getString("w_ssid", WIFI_SSID); W.mdp = prefs.getString("w_mdp", WIFI_MDP);
   W.hote = prefs.getString("m_hote", MQTT_HOTE); W.port = prefs.getUShort("m_port", MQTT_PORT);
   W.util = prefs.getString("m_util", MQTT_UTIL); W.mqmdp = prefs.getString("m_mdp", MQTT_MDP);
-  W.batExt = prefs.getBool("alim_ext", BATTERIE_EXTERNE); W.paTjrs = prefs.getBool("pa_tjrs", W.batExt); W.paDuree = max<uint8_t>(1, prefs.getUChar("pa_dur", PA_DUREE_MIN));
+  W.batExt = prefs.getBool("alim_ext", BATTERIE_EXTERNE); W.paTjrs = prefs.getBool("pa_tjrs", W.batExt); W.paDuree = max<uint8_t>(1, prefs.getUChar("pa_dur", PA_DUREE_MIN)); radioEcoVoulu = prefs.getBool("w_eco", false);
   PR.nom = prefs.getString("nom", PA_NOM); PR.creature = prefs.getUChar("creature", CREATURE) % NB_CREATURES;
 }
 
@@ -111,7 +112,7 @@ void remplirReseau(JsonObject d) {                       // jamais les mots de p
   d["ssid"] = W.ssid; d["mdp_ok"] = W.mdp.length() > 0; d["connecte"] = reseauConnecte();
   d["ip"] = reseauConnecte() ? WiFi.localIP().toString() : "";
   d["hote"] = W.hote; d["port"] = W.port; d["util"] = W.util; d["mqmdp_ok"] = W.mqmdp.length() > 0;
-  d["mqtt"] = mqtt.connected(); d["bat_ext"] = W.batExt; d["pa_tjrs"] = W.paTjrs; d["pa_dur"] = W.paDuree;
+  d["mqtt"] = mqtt.connected(); d["bat_ext"] = W.batExt; d["pa_tjrs"] = W.paTjrs; d["pa_dur"] = W.paDuree; d["wifi_eco"] = radioEcoVoulu;
 }
 
 // ------------------------------------------------------------------ MQTT
@@ -252,7 +253,9 @@ static void connecterMQTT() {
   annoncerTout();
 }
 
+void memoireRendre();                                    // tables des yeux, refaites toutes seules à l'image suivante
 static void annoncerTout() {
+  if (ESP.getFreeHeap() < 42000) memoireRendre();        // une vingtaine de messages, jusqu'à 18 ko en attente sur un WiFi faible
   haLangueLire();
   mqtt.publish((BASE + "/dispo").c_str(), "online", true);
   annoncerLumiere(tr("Yeux", "Eyes"), "yeux", TEINTE_NOM, NB_TEINTES, true, "mdi:eye");
@@ -329,7 +332,7 @@ void reseauDemarrer() {
   if (!reseauConfigure()) return;
   WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t i) { tRefus = millis() | 1;   // journal : raison donnée par la puce (2 / 15 mot de passe, 201 introuvable, 200 signal perdu...)
     Serial.printf("WiFi maison refusé ou perdu : raison %d, %d dBm, à %lu ms\n", i.wifi_sta_disconnected.reason, i.wifi_sta_disconnected.rssi, (unsigned long)millis()); }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
-  WiFi.mode(WIFI_STA); WiFi.setHostname(nomReseau().c_str());
+  WiFi.mode(WIFI_STA); WiFi.setHostname(nomReseau().c_str()); radioPuissance();
   WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN); WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);   // plusieurs bornes du même nom : la plus forte, pas la première entendue
   WiFi.begin(W.ssid.c_str(), W.mdp.c_str());
   if (W.batExt) WiFi.setSleep(false);                    // batterie externe : radio toujours active, ≈ 80 mA tirés en continu
@@ -422,8 +425,8 @@ void reseauBoucle() {
   }
   // Serveur éteint : chaque essai arrête les yeux jusqu'à la limite (MQTT_ATTENTE_MS). Toutes les 30 s, puis toutes les 2 min après 4 échecs.
   static uint8_t echecs = 0;
-  if (mqtt.connected()) echecs = 0;
-  else if (W.hote.length() && liaisonPrete() && (tEssai == 0 || millis() - tEssai > (echecs < 4 ? 30000u : 120000u))) { tEssai = millis(); connecterMQTT(); if (!mqtt.connected() && echecs < 4) echecs++; }
+  if (mqtt.connected()) { if (millis() - tEssai > 15000) echecs = 0; }                       // coupé pendant l'annonce (WiFi faible) : compte comme un échec
+  else if (W.hote.length() && liaisonPrete() && ESP.getFreeHeap() > 24000 && (tEssai == 0 || millis() - tEssai > (echecs < 4 ? 30000u : 120000u))) { tEssai = millis(); connecterMQTT(); if (echecs < 4) echecs++; }
   mqtt.loop();
   repriseHABoucle(); haBoucle();
 }

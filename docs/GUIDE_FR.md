@@ -209,6 +209,8 @@ Onglet Réglages, **Mise à jour et dépannage** : l'appli cherche la dernière 
 
 **Un souci ? (1.19.9 et plus)** Dans la même rubrique, **Réparer** télécharge et réinstalle la dernière version en gardant tous les réglages. **Remettre à neuf** fait de même, puis efface tout : nom, couleurs, horaires, WiFi et Home Assistant. Une licence GlowEyes+ reste sur la carte. Le QR code du WiFi réapparaît ensuite sur les yeux.
 
+**La créature redémarre toute seule ? (1.19.10 et plus)** La même rubrique affiche les **Derniers démarrages** : ce qui a relancé la carte et combien de temps elle avait tenu. Plusieurs « coupure de courant » rapprochées : essayez un autre câble, puis un autre chargeur (5 V, 2 A), et vérifiez les soudures du 5 V et du GND. **WiFi économe**, dans l'onglet Réglages, réduit aussi le courant demandé par la radio.
+
 **Mise à jour automatique (1.12 et plus)** : par défaut, rien ne s'installe sans vous. Si vous préférez ne plus y penser, activez l'interrupteur dans **Mise à jour**. La créature installe alors les nouvelles versions deux jours après les avoir trouvées, à un moment calme : juste après un démarrage, la nuit entre 2 h et 5 h, ou yeux éteints. Si une nouvelle version ne démarre pas correctement, la carte revient toute seule à la précédente.
 
 **Versions signées (1.12 et plus)** : chaque version publiée est signée par l'atelier, avec une clé gardée en dehors de GitHub. Avant une installation automatique, la carte vérifie cette signature et refuse tout programme qui ne la porte pas. Avec le bouton « Installer », la vérification est faite aussi et l'appli en affiche le résultat, mais elle ne bloque pas encore : c'est une période d'observation.

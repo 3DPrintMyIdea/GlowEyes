@@ -209,6 +209,8 @@ Settings tab, **Update and repair**: the app looks for the latest version and in
 
 **Something wrong? (1.19.9 and later)** In the same section, **Repair** downloads and installs the latest version again and keeps every setting. **Reset to factory** does the same, then erases everything: name, colours, schedule, WiFi and Home Assistant. A GlowEyes+ licence stays on the board. The WiFi QR code then comes back on the eyes.
 
+**Does the creature restart by itself? (1.19.10 and later)** The same section shows the **Latest starts**: what restarted the board and how long it had been running. Several "power cut" lines in a short time: try another cable, then another charger (5 V, 2 A), and check the 5 V and GND solder joints. **Low-power WiFi**, in the Settings tab, also lowers the current drawn by the radio.
+
 **Automatic updates (1.12 and later)**: by default, nothing is installed without you. If you would rather not think about it, turn on the switch in **Update**. The creature then installs new versions two days after finding them, at a quiet time: right after start-up, at night between 2 and 5 am, or with the eyes off. If a new version does not start properly, the board goes back to the previous one by itself.
 
 **Signed versions (1.12 and later)**: every published version is signed by the workshop, with a key kept outside GitHub. Before an automatic installation, the board checks this signature and refuses any program without it. With the "Install" button, the check is done too and the app shows the result, but it does not block anything yet: this is an observation period.

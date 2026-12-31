@@ -93,7 +93,7 @@ bool majVerifier(bool compte = false, int voulu = -1) {
   String corps;
   const String url = canal ? majAdresse(canal, false) : String(compte ? URL_DEPOT "gloweyes-" CARTE_NOM ".json" : URL_DEPOT "gloweyes.json");
   esp_http_client_config_t c = configHTTP(url.c_str()); c.user_agent = "GlowEyes";
-  c.event_handler = surDonnees; c.user_data = &corps;
+  c.event_handler = surDonnees; c.user_data = &corps; if (canal) { c.buffer_size = 2048; c.buffer_size_tx = 1024; }      // le site répond directement
   yeuxSomnoler(true); spriteLiberer();
   const String mem = memoire();
   esp_http_client_handle_t h = esp_http_client_init(&c);

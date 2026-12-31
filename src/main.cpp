@@ -642,6 +642,7 @@ void sauver() {
 #include "licence.h"       // clés : ce qui fait passer à GlowEyes+ ou PRO
 #include "pack_absent.h"   // leurs options ne sont pas dans cette version
 #include "acces.h"         // nom et mot de passe WiFi propres à l'appareil, QR code, console
+#include "demarrages.h"    // derniers démarrages, WiFi économe
 #include "web.h"           // point d'accès GlowEyes + appli web
 
 void charger() {
@@ -736,7 +737,7 @@ void setup() {
   ecranG.init(); ecranD.init();
   img.setColorDepth(16); img.setPsram(false);
   for (int h : {60, 40}) if (img.createSprite(240, h)) { BANDE = h; break; }    // bandes fines : la mémoire libérée sert aux textures (enRAM)
-  charger();
+  charger(); demarrageNoter();
   soignerEcrans();                                                     // réglages envoyés une seconde fois, puis pleine vitesse
   preparerStyle2(); R2.pup = R2.pupC = cre().pup;
   majNez(0, false);
@@ -762,12 +763,17 @@ void setup() {
 
 
 void loop() {
-  static uint32_t dernier = 0, controleBatt = 0;
   reseauBoucle();
-  paBoucle();
+  paBoucle(); demarrageSuivre();
   if (!paMiseAJour()) licenceBoucle();
   majBoucle();
   if (paMiseAJour()) return;                                           // firmware en cours de réception : on ne dessine plus
+  imageBoucle();
+}
+
+// Une image des yeux, si c'est l'heure. Appelée aussi par web.h pendant un envoi lent.
+void imageBoucle() {
+  static uint32_t dernier = 0, controleBatt = 0;
   uint32_t t = millis();
   if (t - dernier < 33) return;                                        // ~30 images/s au plus
   dernier = t;
