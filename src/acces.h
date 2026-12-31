@@ -79,8 +79,8 @@ void accesCharger() {                                    // avant le WiFi, régl
   }
   if (esp_reset_reason() == ESP_RST_POWERON) {           // vraie mise sous tension : ni réveil, ni redémarrage après réglage
     const uint8_t n = prefs.getUChar("pa_on", 0) + 1;
-    X.rappel = n >= 3; X.compte = !X.rappel;
-    prefs.putUChar("pa_on", X.rappel ? 0 : n);
+    X.rappel = n >= 3; X.compte = true;
+    prefs.putUChar("pa_on", min<uint8_t>(n, 3));                       // un de plus que nécessaire ne fait plus tout recommencer
   }
   // Adresse donnée à un téléphone qui vient d'arriver ; les renouvellements d'adresse d'un téléphone déjà là ne comptent pas.
   static volatile bool nouveau = false;
@@ -95,12 +95,14 @@ void remiseAZero() {
   if (mqtt.connected()) { mqtt.publish((BASE + "/dispo").c_str(), "offline", true); mqtt.disconnect(); }
   String cles[2]; for (int i = 0; i < 2; i++) cles[i] = prefs.getString(LIC_CLE[i], "");      // les clés appartiennent à la carte : elles restent
   const uint16_t essai = prefs.getUShort("pack_essai", 0);              // l'essai gratuit aussi : il ne sert qu'une fois
+  const uint8_t orig = prefs.getUChar("m_orig", 0); const String origV = prefs.getString("m_orig_v", "");      // et l'origine vérifiée du programme
   prefs.end();
   WiFi.mode(WIFI_OFF);
   nvs_flash_erase();
-  if ((cles[0].length() || cles[1].length() || essai) && nvs_flash_init() == ESP_OK && prefs.begin("renne", false)) {
+  if ((cles[0].length() || cles[1].length() || essai || origV.length()) && nvs_flash_init() == ESP_OK && prefs.begin("renne", false)) {
     for (int i = 0; i < 2; i++) if (cles[i].length()) prefs.putString(LIC_CLE[i], cles[i]);
     if (essai) prefs.putUShort("pack_essai", essai);
+    if (origV.length()) { prefs.putUChar("m_orig", orig); prefs.putString("m_orig_v", origV); }
     prefs.end();
   }
   ESP.restart();
@@ -311,7 +313,7 @@ void yeuxSomnoler(bool oui) {
   else { E.paupiere = 1; E.clign = 0; E.tClign = millis() - 110; }       // elles se rouvrent comme à la fin d'un clignement
 }
 bool accesBoucle(uint32_t t) {                           // vrai tant que les accès sont affichés à la place des yeux
-  if (X.compte && t > 8000) { X.compte = false; prefs.putUChar("pa_on", 0); }     // resté allumé : ce n'était pas un allumage rapide
+  if (X.compte && t > 15000) { X.compte = false; prefs.putUChar("pa_on", 0); }     // resté allumé : ce n'était pas un allumage rapide
   if (telephoneRecu && !X.vu) { X.vu = true; prefs.putBool("pa_vu", true); }
   bool entree = false;
   while (Serial.available()) { const int c = Serial.read(); if (c == '\n' || c == '\r') entree = true; }

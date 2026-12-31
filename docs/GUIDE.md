@@ -142,7 +142,7 @@ Each device has its own WiFi: a name like **GlowEyes-7F3A** and a random passwor
 
 A ring empties around each screen: it is the time left before the eyes come back. The eyes come alive as soon as the app is open, or after 3 minutes if no phone connects. Until a phone has connected once, the QR code comes back at every start.
 
-- **To see the QR code again**: switch off and on 3 times in a row, leaving it on for less than 5 seconds each time. It stays on screen for 2 minutes.
+- **To see the QR code again**: switch off and on 3 times in a row (or more), leaving it on for less than 15 seconds each time. Before 1.19.9: exactly 3 times, less than 5 seconds. It stays on screen for 2 minutes.
 - **Once the home WiFi is set**: at every start, the left eye shows a QR code that opens the app, for 8 seconds, with no code to type (1.11 and later). Your phone must be on the home WiFi.
 - **No screens connected**: the WiFi name and password are printed on the serial console (115200 baud), for example the one on the install page. Press Enter to show them again.
 - **Updating from a version before 1.10**: a device that was already set up keeps its WiFi name and the password **gloweyes**. That password is the same on every older device: to get your own, reinstall the `-complete` file (next point), then set the device up again.
@@ -205,7 +205,9 @@ The same steps are in the app, Settings tab, **Home screen icon** (1.11.2 and la
 
 ### Updates
 
-Settings tab, **Update**: the app looks for the latest version and installs it, and the eyes show the progress. Home WiFi is needed. Your settings are kept.
+Settings tab, **Update and repair**: the app looks for the latest version and installs it, and the eyes show the progress. Home WiFi is needed. Your settings are kept.
+
+**Something wrong? (1.19.9 and later)** In the same section, **Repair** downloads and installs the latest version again and keeps every setting. **Reset to factory** does the same, then erases everything: name, colours, schedule, WiFi and Home Assistant. A GlowEyes+ licence stays on the board. The WiFi QR code then comes back on the eyes.
 
 **Automatic updates (1.12 and later)**: by default, nothing is installed without you. If you would rather not think about it, turn on the switch in **Update**. The creature then installs new versions two days after finding them, at a quiet time: right after start-up, at night between 2 and 5 am, or with the eyes off. If a new version does not start properly, the board goes back to the previous one by itself.
 
@@ -225,7 +227,7 @@ Settings tab, **Update**: the app looks for the latest version and installs it, 
 
 ### Home Assistant
 
-Set the MQTT server in the Settings tab. The creature shows up by itself: Eyes and Nose lights, Blink and Wink buttons, style, mood, schedule and firmware update. No code is asked there.
+Set the MQTT server in the Settings tab. The creature shows up by itself: Eyes and Nose lights, Blink and Wink buttons, style, mood, schedule and firmware update. Since 1.19.9: Restart button, link to the app, WiFi signal, IP address and last boot, and options in the language of the app. No code is asked there.
 
 **For tinkerers, since 1.11**: commands sent straight to the creature's address (scripts, `rest_command`) and the app shown inside a Home Assistant "Webpage" card are refused. Use the MQTT entities instead. Wireless upload from PlatformIO needs the device password: `upload_protocol = espota` and `upload_flags = --auth=<password>`.
 
@@ -251,6 +253,8 @@ What works well on the reindeer:
 ## 7. Battery life
 
 About 1 W in total: eyes, red nose and WiFi. A 5,000 mAh power bank lasts about **12 to 15 hours** (estimate), a 10,000 mAh one twice as long. For every evening of the season, a USB charger is a better fit.
+
+The **GlowEyes WiFi** stays on at all times by default. To save battery, turn off **GlowEyes WiFi always on** in the Settings tab and choose how long it stays on with no phone connected (1 to 240 minutes). After that, switch the creature off, then on to get it back. If it is on your router, the app stays available through your home WiFi, and the GlowEyes WiFi comes back by itself after about a minute if the router is lost. Exception: in power bank mode without a router, it stays on, otherwise the power bank would switch off. (From 1.19.9.)
 
 **Power bank** mode is on by default (Settings tab). The creature never goes into deep sleep, otherwise the power bank would think nothing is plugged in and switch itself off.
 

@@ -38,14 +38,29 @@ const char* accesMdp();              // acces.h : mot de passe de l'appareil
 #define MQTT_MDP ""
 #endif
 
-struct { String ssid, mdp, hote, util, mqmdp; uint16_t port = MQTT_PORT; bool batExt = BATTERIE_EXTERNE; } W;
+struct { String ssid, mdp, hote, util, mqmdp; uint16_t port = MQTT_PORT; bool batExt = BATTERIE_EXTERNE, paTjrs = false; uint8_t paDuree = PA_DUREE_MIN; } W;   // paTjrs : WiFi de la créature jamais coupé ; sinon coupé après paDuree min sans téléphone
 bool batterieExterne() { return W.batExt; }
 // PubSubClient attend la réponse du serveur en boucle serrée, sans rendre la main : la pile réseau ne tournait plus et la réponse
 // n'était jamais lue, sauf au démarrage. Après une coupure (Home Assistant redémarré), l'appareil restait donc indisponible.
+#include <lwip/sockets.h>
 class ClientMQTT : public WiFiClient {
  public:
   bool patient = false;
   int available() override { const int n = WiFiClient::available(); if (!n && patient) delay(1); return n; }
+  // Liaison très faible : l'envoi de la bibliothèque insiste 10 s par message, yeux figés. Ici 3 s au plus, puis coupure : nouvel essai 30 s après.
+  size_t write(const uint8_t* b, size_t n) override {
+    size_t fait = 0; const uint32_t t0 = millis();
+    while (fait < n) {
+      if (fd() < 0) break;
+      const int r = send(fd(), b + fait, n - fait, MSG_DONTWAIT);
+      if (r > 0) { fait += r; continue; }
+      const bool plein = r < 0 && (errno == EAGAIN || errno == EWOULDBLOCK);
+      if (!plein || millis() - t0 > 3000) { Serial.printf("MQTT : envoi %s, coupure\n", plein ? "bloque" : "impossible"); stop(); break; }
+      delay(5);
+    }
+    return fait;
+  }
+  using WiFiClient::write;
 };
 static ClientMQTT wifiClient;
 static PubSubClient mqtt(wifiClient);
@@ -57,7 +72,7 @@ static uint32_t tEssai = 0, tPerte = 0, tRelance = 0;
 static bool mdnsPret = false, staEnPause = false;
 
 bool paMiseAJour();                                      // web.h
-int paClients();                                         // web.h
+int paClients(); bool paActif();                         // web.h
 void majDemander();                                      // maj.h
 void remplirMaj(JsonObject d);
 
@@ -71,7 +86,7 @@ void reseauCharger() {
   W.ssid = prefs.getString("w_ssid", WIFI_SSID); W.mdp = prefs.getString("w_mdp", WIFI_MDP);
   W.hote = prefs.getString("m_hote", MQTT_HOTE); W.port = prefs.getUShort("m_port", MQTT_PORT);
   W.util = prefs.getString("m_util", MQTT_UTIL); W.mqmdp = prefs.getString("m_mdp", MQTT_MDP);
-  W.batExt = prefs.getBool("alim_ext", BATTERIE_EXTERNE);
+  W.batExt = prefs.getBool("alim_ext", BATTERIE_EXTERNE); W.paTjrs = prefs.getBool("pa_tjrs", W.batExt); W.paDuree = max<uint8_t>(1, prefs.getUChar("pa_dur", PA_DUREE_MIN));
   PR.nom = prefs.getString("nom", PA_NOM); PR.creature = prefs.getUChar("creature", CREATURE) % NB_CREATURES;
 }
 
@@ -96,7 +111,7 @@ void remplirReseau(JsonObject d) {                       // jamais les mots de p
   d["ssid"] = W.ssid; d["mdp_ok"] = W.mdp.length() > 0; d["connecte"] = reseauConnecte();
   d["ip"] = reseauConnecte() ? WiFi.localIP().toString() : "";
   d["hote"] = W.hote; d["port"] = W.port; d["util"] = W.util; d["mqmdp_ok"] = W.mqmdp.length() > 0;
-  d["mqtt"] = mqtt.connected(); d["bat_ext"] = W.batExt;
+  d["mqtt"] = mqtt.connected(); d["bat_ext"] = W.batExt; d["pa_tjrs"] = W.paTjrs; d["pa_dur"] = W.paDuree;
 }
 
 // ------------------------------------------------------------------ MQTT
@@ -105,11 +120,13 @@ static void publier(const String& sujet, JsonDocument& d, bool retenu = true) {
 }
 
 static void appareil(JsonDocument& d, const char* nom, const char* cle) {
-  d["name"] = nom; d["uniq_id"] = "gloweyes_" + ID + "_" + cle; d["obj_id"] = String("gloweyes_") + cle;
+  d["name"] = nom; d["uniq_id"] = "gloweyes_" + ID + "_" + cle;           // l'entité prend le nom de la créature et le sien : light.monrenne_yeux
   d["avty_t"] = BASE + "/dispo";
   JsonObject dev = d["dev"].to<JsonObject>();
   dev["ids"].to<JsonArray>().add("gloweyes_" + ID);
   dev["name"] = nomAppareil(); dev["mdl"] = String(CREATURES[PR.creature].nom) + " " + CARTE_NOM; dev["mf"] = CREDIT_AUTEUR; dev["sw"] = VERSION_RENNE;
+  if (reseauConnecte()) dev["cu"] = "http://" + WiFi.localIP().toString() + "/";       // bouton « Visiter » : ouvre l'appli
+  d["o"]["name"] = "GlowEyes"; d["o"]["sw"] = VERSION_RENNE; d["o"]["url"] = "https://3dprintmyidea.fr/gloweyes/";
 }
 
 static void effacerAncien(const char* type, const char* cle) {        // entité de l'ancien nom GlowDeer (avant 1.5)
@@ -121,13 +138,18 @@ static void annoncer(const char* type, const char* cle, JsonDocument& d) {
   publier(String("homeassistant/") + type + "/gloweyes_" + ID + "/" + cle + "/config", d);
 }
 
+static void annoncerTout();
+static int phaseHA = 0;                                  // reprise d'une ancienne entrée : 0 rien en cours, 1 recherche des entrées, 2 attente des coupures
+static void retirer(const char* type, const char* cle);
+#include "domotique.h"
+
 static void annoncerLumiere(const char* nom, const char* cle, const char* const* effets, int n, bool perso, const char* icone) {
   JsonDocument d; appareil(d, nom, cle);
   d["schema"] = "json"; d["cmd_t"] = BASE + "/" + cle + "/set"; d["stat_t"] = BASE + "/" + cle;
   d["brightness"] = true; d["supported_color_modes"].to<JsonArray>().add("rgb"); d["icon"] = icone;
   d["effect"] = true; JsonArray e = d["effect_list"].to<JsonArray>();
-  for (int i = 0; i < n; i++) e.add(effets[i]);
-  if (perso) { e.add("arc-en-ciel"); e.add("personnalisée"); }
+  for (int i = 0; i < n; i++) e.add(haMot(effets[i]));
+  if (perso) { e.add(haMot("arc-en-ciel")); e.add(haMot("personnalisée")); }
   annoncer("light", cle, d);
 }
 
@@ -141,9 +163,9 @@ static void retirer(const char* type, const char* cle) {               // entit�
   mqtt.publish((String("homeassistant/") + type + "/gloweyes_" + ID + "/" + cle + "/config").c_str(), "", true);
 }
 
-void etatYeux() { if (!mqtt.connected()) return; JsonDocument d; remplirYeux(d.to<JsonObject>()); publier(BASE + "/yeux", d); }
-void etatNez() { if (!mqtt.connected()) return; JsonDocument d; remplirNez(d.to<JsonObject>()); publier(BASE + "/nez", d); }
-void etatAnim() { if (!mqtt.connected()) return; JsonDocument d; remplirAnim(d.to<JsonObject>()); publier(BASE + "/anim", d); }
+void etatYeux() { if (!mqtt.connected()) return; JsonDocument d; remplirYeux(d.to<JsonObject>()); haEffet(d, haMot, "effect"); publier(BASE + "/yeux", d); }
+void etatNez() { if (!mqtt.connected()) return; JsonDocument d; remplirNez(d.to<JsonObject>()); haEffet(d, haMot, "effect"); publier(BASE + "/nez", d); }
+void etatAnim() { if (!mqtt.connected()) return; JsonDocument d; remplirAnim(d.to<JsonObject>()); haEffet(d, haMot, "style_nom"); haEffet(d, haMot, "caractere_nom"); publier(BASE + "/anim", d); }
 void etatProg() { if (mqtt.connected()) mqtt.publish((BASE + "/prog").c_str(), P.actif ? "ON" : "OFF", true); }
 void etatMaj() { if (!mqtt.connected()) return; JsonDocument d; remplirMaj(d.to<JsonObject>()); publier(BASE + "/maj", d); }
 
@@ -160,7 +182,7 @@ void publierBatterie(int mV) { if (mqtt.connected() && mV > 0) mqtt.publish((BAS
 #define HA_MAX 24
 struct AncienHA { String id, sw; bool enLigne = false, coupe = false, vu = false; };
 static AncienHA* anciens = nullptr;
-static int nAnciens = 0, phaseHA = 0;                    // 0 rien en cours, 1 recherche des entrées, 2 attente des coupures
+static int nAnciens = 0;
 static uint32_t tPhaseHA = 0;
 static int compareVersions(const String& a, const String& b);   // maj.h
 
@@ -194,6 +216,7 @@ static bool recuHA(const String& s, const String& v) {   // messages de la reche
 static void recu(char* sujet, byte* data, unsigned int n) {
   String s(sujet), v((const char*)data, n);
   if (phaseHA && recuHA(s, v)) return;
+  if (haRecu(s, v)) return;
   if (s.endsWith("/cligner")) { cligner(); return; }
   if (s.endsWith("/clin")) { clinDoeil(); return; }
   if (s.endsWith("/maj/installer")) { majDemander(); return; }
@@ -202,10 +225,11 @@ static void recu(char* sujet, byte* data, unsigned int n) {
   if (s.startsWith(a) && s.endsWith("/set")) {                         // renne/xxxxxx/anim/<clé>/set
     String cle = s.substring(a.length(), s.length() - 4);
     JsonDocument d;
-    d[cle] = v;
+    d[cle] = haClef(v.c_str());
     commandeAnim(d.as<JsonVariantConst>()); return;
   }
   JsonDocument d; if (deserializeJson(d, data, n)) return;
+  haEffet(d, haClef, "effect");
   if (s.endsWith("/yeux/set")) commandeYeux(d.as<JsonVariantConst>());
   else if (s.endsWith("/nez/set")) commandeNez(d.as<JsonVariantConst>());
 }
@@ -229,35 +253,36 @@ static void connecterMQTT() {
 }
 
 static void annoncerTout() {
+  haLangueLire();
   mqtt.publish((BASE + "/dispo").c_str(), "online", true);
-  annoncerLumiere("Yeux", "yeux", TEINTE_NOM, NB_TEINTES, true, "mdi:eye");
-  annoncerLumiere("Nez", "nez", NEZ_EFFETS, NB_NEZ_EFFETS, false, "mdi:circle");
-  annoncerBouton("Cligner", "cligner", "mdi:eye-refresh");
-  annoncerBouton("Clin d'œil", "clin", "mdi:emoticon-wink");
-  { JsonDocument d; appareil(d, "Caractère", "caractere");
+  annoncerLumiere(tr("Yeux", "Eyes"), "yeux", TEINTE_NOM, NB_TEINTES, true, "mdi:eye");
+  annoncerLumiere(tr("Nez", "Nose"), "nez", NEZ_EFFETS, NB_NEZ_EFFETS, false, "mdi:circle");
+  annoncerBouton(tr("Cligner", "Blink"), "cligner", "mdi:eye-refresh");
+  annoncerBouton(tr("Clin d'œil", "Wink"), "clin", "mdi:emoticon-wink");
+  { JsonDocument d; appareil(d, tr("Caractère", "Temperament"), "caractere");
     d["cmd_t"] = BASE + "/anim/caractere/set"; d["stat_t"] = BASE + "/anim"; d["val_tpl"] = "{{ value_json.caractere_nom }}";
-    JsonArray o = d["options"].to<JsonArray>(); for (int i = 0; i < NB_CARACTERES; i++) o.add(CARACTERES[i].nom);
+    JsonArray o = d["options"].to<JsonArray>(); for (int i = 0; i < NB_CARACTERES; i++) o.add(haMot(CARACTERES[i].nom));
     d["icon"] = "mdi:eye-settings"; annoncer("select", "caractere", d); }
-  { JsonDocument d; appareil(d, "Style des yeux", "style_yeux");
+  { JsonDocument d; appareil(d, tr("Style des yeux", "Eye style"), "style_yeux");
     d["cmd_t"] = BASE + "/anim/style/set"; d["stat_t"] = BASE + "/anim"; d["val_tpl"] = "{{ value_json.style_nom }}";
-    JsonArray o = d["options"].to<JsonArray>(); for (int i = 0; i < NB_STYLES; i++) o.add(STYLES[i]);
+    JsonArray o = d["options"].to<JsonArray>(); for (int i = 0; i < NB_STYLES; i++) o.add(haMot(STYLES[i]));
     d["icon"] = "mdi:eye-outline"; annoncer("select", "style_yeux", d); }
   retirer("select", "style"); retirer("number", "vivacite"); retirer("number", "amplitude"); retirer("number", "clignement");
-  { JsonDocument d; appareil(d, "Programmation horaire", "prog");
+  { JsonDocument d; appareil(d, tr("Programmation horaire", "Schedule"), "prog");
     d["cmd_t"] = BASE + "/prog/set"; d["stat_t"] = BASE + "/prog"; d["icon"] = "mdi:calendar-clock"; annoncer("switch", "prog", d); }
   { JsonDocument d; appareil(d, "Firmware", "maj");
     d["stat_t"] = BASE + "/maj"; d["cmd_t"] = BASE + "/maj/installer"; d["pl_inst"] = "install";
     d["dev_cla"] = "firmware"; d["ent_cat"] = "config"; annoncer("update", "maj", d); }
 #if PIN_PIR >= 0
-  { JsonDocument d; appareil(d, "Passage", "passage"); d["stat_t"] = BASE + "/passage"; d["dev_cla"] = "motion"; annoncer("binary_sensor", "passage", d); }
+  { JsonDocument d; appareil(d, tr("Passage", "Motion"), "passage"); d["stat_t"] = BASE + "/passage"; d["dev_cla"] = "motion"; annoncer("binary_sensor", "passage", d); }
 #endif
 #if PIN_VBAT >= 0
-  { JsonDocument d; appareil(d, "Batterie", "batterie"); d["stat_t"] = BASE + "/batterie"; d["dev_cla"] = "voltage";
+  { JsonDocument d; appareil(d, tr("Batterie", "Battery"), "batterie"); d["stat_t"] = BASE + "/batterie"; d["dev_cla"] = "voltage";
     d["unit_of_meas"] = "V"; d["stat_cla"] = "measurement"; annoncer("sensor", "batterie", d); }
 #endif
   for (const char* t : {"/yeux/set", "/nez/set", "/cligner", "/clin", "/anim/+/set", "/prog/set", "/maj/installer"})
     mqtt.subscribe((BASE + t).c_str());
-  etatYeux(); etatNez(); etatAnim(); etatProg(); etatMaj(); publierBatterie(vbat_mV());
+  etatYeux(); etatNez(); etatAnim(); etatProg(); etatMaj(); publierBatterie(vbat_mV()); haAnnoncer();
 }
 
 static void repriseHABoucle() {
@@ -334,6 +359,7 @@ static void reconnecter() { WiFi.begin(W.ssid.c_str(), W.mdp.c_str()); }
 // 10 min), et on ne change que pour au moins 10 dB de gagnés. Jamais pendant qu'un téléphone est sur le WiFi de l'appareil.
 static uint32_t tBorne = 0, attenteBorne = 20000;
 static bool chercheBorne = false;
+bool liaisonPrete() { const int s = WiFi.RSSI(); return s && (s >= -72 || (attenteBorne > 20000 && !chercheBorne) || paClients() > 0); }   // 0 : changement de borne en cours. Signal correct, ou rien de mieux à attendre
 static void meilleureBorne() {
   if (chercheBorne) {
     const int n = WiFi.scanComplete();
@@ -357,12 +383,12 @@ static void meilleureBorne() {
 // Une ligne avec les images/s : dit si la carte se croit connectée, en pause, et si un téléphone est sur son propre WiFi.
 void reseauJournal() {
   if (!reseauConfigure()) return;
-  Serial.printf("WiFi : etat %d, %d dBm, canal %d, %d telephone(s), pause %d, veille %d, borne %s\n", (int)WiFi.status(), (int)WiFi.RSSI(), (int)WiFi.channel(), paClients(), staEnPause, (int)WiFi.getSleep(), WiFi.BSSIDstr().c_str());
+  Serial.printf("WiFi : etat %d, %d dBm, canal %d, %d telephone(s), pause %d, veille %d, borne %s, memoire %u ko, au plus bas %u ko\n", (int)WiFi.status(), (int)WiFi.RSSI(), (int)WiFi.channel(), paClients(), staEnPause, (int)WiFi.getSleep(), WiFi.BSSIDstr().c_str(), (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(ESP.getMinFreeHeap() / 1024));
 }
 
 void reseauBoucle() {
   if (!reseauConfigure()) return;
-  static bool etait = false;
+  static bool etait = false, dejaPause = false;
   if (!reseauConnecte()) {
     etait = false;
     // La puce réessaie seule si la box est introuvable, mais abandonne sur un refus. Cas courant : rallumé juste après une coupure,
@@ -371,13 +397,15 @@ void reseauBoucle() {
     // Tant que le WiFi maison est introuvable, ses recherches perturbent le point d'accès : on les suspend
     // pendant qu'un téléphone est connecté à GlowEyes, avec un essai par minute : un téléphone resté accroché
     // (il se reconnecte tout seul) laissait sinon l'appareil hors du WiFi maison sans fin. Sans téléphone : toutes les 2 min.
-    if (!staEnPause && paClients() > 0 && millis() - tPerte > 20000) { WiFi.disconnect(false, false); staEnPause = true; tRelance = millis(); }
-    if (staEnPause ? millis() - tRelance > (paClients() ? 60000u : 5000u) : millis() - tPerte > 120000 && millis() - tRelance > 120000) {
+    // Même sans téléphone : une recherche continuelle change de canal sans arrêt et rend le WiFi de la créature invisible. 65 s pour une box
+    // qui redémarre, puis 45 s stable et un essai de 12 s, en boucle.
+    if (!staEnPause && paActif() && millis() - tPerte > (dejaPause ? 12000u : paClients() > 0 ? 20000u : 65000u)) { dejaPause = true; WiFi.disconnect(false, false); staEnPause = true; tRelance = millis(); }
+    if (staEnPause ? millis() - tRelance > (paClients() ? 60000u : paActif() ? 45000u : 5000u) : millis() - tPerte > 120000 && millis() - tRelance > 120000) {
       tRelance = millis(); staEnPause = false; tPerte = millis(); reconnecter();
     }
     return;
   }
-  tPerte = millis(); staEnPause = false;
+  tPerte = millis(); staEnPause = dejaPause = false;
   if (!etait) { etait = true; veilleDemarrer(); if (attenteBorne > 20000) tBorne = millis(); }
   meilleureBorne();
   if (aRepondu && !prefs.getBool("w_rep", false)) prefs.putBool("w_rep", true);
@@ -395,7 +423,7 @@ void reseauBoucle() {
   // Serveur éteint : chaque essai arrête les yeux jusqu'à la limite (MQTT_ATTENTE_MS). Toutes les 30 s, puis toutes les 2 min après 4 échecs.
   static uint8_t echecs = 0;
   if (mqtt.connected()) echecs = 0;
-  else if (W.hote.length() && (tEssai == 0 || millis() - tEssai > (echecs < 4 ? 30000u : 120000u))) { tEssai = millis(); connecterMQTT(); if (!mqtt.connected() && echecs < 4) echecs++; }
+  else if (W.hote.length() && liaisonPrete() && (tEssai == 0 || millis() - tEssai > (echecs < 4 ? 30000u : 120000u))) { tEssai = millis(); connecterMQTT(); if (!mqtt.connected() && echecs < 4) echecs++; }
   mqtt.loop();
-  repriseHABoucle();
+  repriseHABoucle(); haBoucle();
 }

@@ -22,6 +22,15 @@ static void progTexte(LGFX_Device* e, int p) {
   e->drawString(String(p) + "%", 120, 126);
 }
 
+static String progTitre, progSous, progRaison; static uint8_t progEssai = 1;      // ce qui s'installe, sa version, la tentative ; sans accents : ces polices n'en ont pas
+void progressionTexte(const String& titre, const String& sous = "", uint8_t essai = 1) { progTitre = titre; progSous = sous; progEssai = essai; progRaison = ""; }
+void progressionRaison(const String& r) { progRaison = r; }               // montrée avec l'échec
+static void progLigne(LGFX_Device* e, const String& s, int y, const lgfx::IFont* f, int large, uint16_t c) {      // réduite si besoin : elle reste dans l'anneau
+  if (!s.length()) return;
+  e->setFont(f); e->setTextDatum(textdatum_t::middle_center); e->setTextColor(c); const int l = e->textWidth(s); if (l > large) e->setTextSize((float)large / l);
+  e->drawString(s, 120, y); e->setTextSize(1);
+}
+
 void progressionDebut() {
   if (progPct >= 0) return;
   accesFin();
@@ -37,8 +46,9 @@ void progressionDebut() {
     e->startWrite();
     e->fillScreen(TFT_BLACK);
     e->fillArc(120, 120, 112, 98, 0, 360, 0x2124);                     // anneau éteint
-    e->fillRect(114, 58, 12, 20, 0xBDF7); e->fillTriangle(102, 76, 138, 76, 120, 94, 0xBDF7);   // flèche vers le bas
-    e->fillRoundRect(96, 164, 48, 6, 3, 0xBDF7);
+    e->fillRect(115, 32, 10, 14, 0xBDF7); e->fillTriangle(106, 45, 134, 45, 120, 59, 0xBDF7); e->fillRoundRect(102, 63, 36, 4, 2, 0xBDF7);   // flèche vers le bas
+    progLigne(e, progTitre, 87, &fonts::DejaVu18, 164, TFT_WHITE); progLigne(e, progSous, 162, &fonts::DejaVu18, 156, 0xBDF7);
+    if (progEssai > 1) progLigne(e, String(langue == 2 ? "attempt " : "tentative ") + progEssai, 187, &fonts::DejaVu12, 112, 0xFD20);
     progTexte(e, 0);
     e->endWrite();
   }
@@ -64,12 +74,13 @@ void progressionFin(bool ok, bool yeux = true) {
     e->startWrite();
     e->fillArc(120, 120, 112, 98, 0, 360, ok ? 0x2EA9 : 0xE8E4);          // vert ou rouge
     if (ok) progTexte(e, 100);
-    else { e->fillRect(52, 104, 136, 44, TFT_BLACK); e->setTextColor(0xE8E4); e->drawString("!", 120, 126); }
+    else { e->fillRect(52, 104, 136, 44, TFT_BLACK); e->setFont(&fonts::DejaVu40); e->setTextDatum(textdatum_t::middle_center); e->setTextColor(0xE8E4); e->drawString("!", 120, 126);
+      if (progRaison.length()) { e->fillRect(38, 152, 164, 21, TFT_BLACK); progLigne(e, progRaison, 162, &fonts::DejaVu12, 156, 0xE8E4); } }
     e->endWrite();
   }
   progPct = -1;
   if (ok) { delay(600); return; }                                      // le redémarrage suit
-  delay(1500);
+  delay(progRaison.length() ? 3000 : 1500);
   if (progYeux && yeux) ouvrirYeux();                                          // échec : les yeux reviennent comme avant
   else { luminosite(0); ecranG.sleep(); ecranD.sleep(); }
 }

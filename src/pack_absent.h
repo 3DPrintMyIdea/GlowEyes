@@ -8,6 +8,10 @@ void tablesPreter() {}                                                 // cette 
 bool mireVisible() { return false; }
 void memoireRendre() {}                                                // pas de tables à rendre ici
 void packCharger() { licenceCharger(); }
+// Home Assistant : les entités de GlowEyes+ disparaissent au retour sur cette version.
+void haPlusAnnoncer() { for (const char* c : {"regard", "humeur", "direction"}) retirer("select", c); retirer("sensor", "cours"); retirer("notify", "reaction"); }
+bool haPlusRecu(const String&, const String&) { return false; }
+void haPlusBoucle() {}
 static void commandePack(JsonVariantConst) {}
 static void commandeAngle(int, int, int) {}
 void remplirPack(JsonObject d) {

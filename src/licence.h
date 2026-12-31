@@ -85,12 +85,19 @@ String majAdresse(uint8_t canal, bool programme) {
   const int i = canal == CANAL_PRO || !licBonne[0] ? 1 : 0;                    // une licence PRO donne aussi droit à GlowEyes+
   return SITE_API "firmware?n=" + packNumero() + "&carte=" + fin + "&cle=" + cleUrl(prefs.getString(LIC_CLE[i], ""));
 }
+static uint8_t edTour = 1;                                              // tentative en cours
+void majTitre() {
+  const bool en = langue == 2;
+  progressionTexte(M.neuf ? (M.neuf == 2 ? (en ? "Repair" : "Installation") : en ? "Fresh start" : "Comme neuf") : M.canal == CANAL_ESSAI ? (en ? "Free trial" : "Essai gratuit") : !licAttente() ? (en ? "New version" : "Nouvelle version") : M.canal == CANAL_PRO ? "GlowEyes PRO" : "GlowEyes+",
+                   M.derniere.length() ? "version " + M.derniere : String(), licAttente() ? edTour : 1);
+}
 static void editionChanger() {
   ED.voulu = false; if (!licAttente()) return;
   const uint8_t n = min<int>(prefs.getUChar("ed_ess", 0) + 1, 200); if (!ED.essai) prefs.putUChar("ed_ess", n);      // avant : un échec peut redémarrer l'appareil
   const uint8_t k = majCanal(); const bool essai = ED.essai;
   for (int i = 0; i < (essai ? 2 : 1); i++) {
     if (i) delay(3000);
+    edTour = essai ? i + 1 : n;
     if (!majVerifier(false, k)) { ED.erreur = M.erreur; continue; }
     if (essai && !essaiVu) prefs.putUShort("pack_essai", 1);           // la version téléchargée démarre dans l'essai
     majInstaller();                                                    // redémarre si tout va bien
@@ -165,15 +172,18 @@ void licenceBoucle() {
   const uint32_t t = millis();
   if (ED.voulu && (int32_t)(t - ED.quand) >= 0) { editionChanger(); return; }
   const bool cle = prefs.isKey(LIC_CLE[0]) || prefs.isKey(LIC_CLE[1]);
-  if (cle && !essaiEnCours && (licDemandee || (t > 40000 && (!tLic || (int32_t)(t - tLic) >= 0)))) { licDemandee = false; tLic = (t + (licenceVerifier() ? 86400000UL : 3600000UL)) | 1; return; }
+  if (cle && !essaiEnCours && (licDemandee || (t > 40000 && liaisonPrete() && momentCalme() && (!tLic || (int32_t)(t - tLic) >= 0)))) { licDemandee = false; tLic = (t + (licenceVerifier() ? 86400000UL : 3600000UL)) | 1; return; }
   licDemandee = false;
-  if (suiviOk == 1 && t > 70000 && (!tSuivi || (int32_t)(t - tSuivi) >= 0)) tSuivi = (t + (suiviEnvoyer() ? 86400000UL : 3600000UL)) | 1;
+  if (suiviOk == 1 && t > 70000 && liaisonPrete() && momentCalme() && (!tSuivi || (int32_t)(t - tSuivi) >= 0)) tSuivi = (t + (suiviEnvoyer() ? 86400000UL : 3600000UL)) | 1;
 }
 bool essaiCommencer() {                                                 // télécharge la version d'essai : le temps part à son démarrage
   if (editionVoulue() || licRet[0] || essaiVu >= ESSAI_S || VERSION_ESSAI || !reseauConnecte() || !strlen(DEPOT_GITHUB)) return false;
   ED.essai = true; editionDemander(1500); return true;
 }
 void remplirLicence(JsonObject d) {
-  d["num"] = packNumero(); d["edition"] = EDITION; d["voulue"] = editionVoulue(); d["attente"] = licAttente(); d["erreur"] = ED.erreur;
+  d["num"] = packNumero(); d["edition"] = EDITION; d["voulue"] = editionVoulue(); d["attente"] = licAttente();
+  const uint8_t n = licAttente() ? prefs.getUChar("ed_ess", 0) : 0; const esp_reset_reason_t r = esp_reset_reason();      // tentatives déjà faites, la prochaine, et ce qui a arrêté la dernière
+  d["erreur"] = ED.erreur.length() || !n ? ED.erreur : M.erreur; d["essais"] = n; d["dans"] = ED.voulu ? max(0, (int)(int32_t)(ED.quand - millis()) / 1000) : -1;
+  d["coupure"] = n && !ED.erreur.length() && !M.erreur.length() && (r == ESP_RST_POWERON || r == ESP_RST_BROWNOUT);
   d["essai"]["vu"] = essaiVu; d["essai"]["max"] = ESSAI_S; d["essai"]["cours"] = essaiEnCours; d["essai"]["prog"] = VERSION_ESSAI == 1; d["essai"]["reste"] = essaiReste; d["retiree"] = licRet[1] ? licRet[1] : licRet[0]; d["suivi"] = suiviOk;
 }

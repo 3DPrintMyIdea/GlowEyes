@@ -18,7 +18,7 @@
 
 #define URL_DEPOT "https://github.com/" DEPOT_GITHUB "/releases/latest/download/"
 
-struct { String derniere, notes, erreur, signature; bool demandee = false, enCours = false, autoOn = false, autoOk = true; uint32_t tVerif = 0, tAuto = 0, tAppli = 0; uint8_t canal = 0; } M;
+struct { String derniere, notes, erreur, signature; bool demandee = false, enCours = false, autoOn = false, autoOk = true; uint32_t tVerif = 0, tAuto = 0, tAppli = 0; uint8_t canal = 0; uint8_t neuf = 0; } M;      // demandé par l'appli : 1 remise à neuf (réglages effacés une fois la version installée), 2 réparation (réglages gardés)
 
 uint8_t majCanal();                                                     // licence.h : 0 GitHub (gratuite), 1 GlowEyes+, 2 PRO, 3 essai (3dprintmyidea.fr)
 String majAdresse(uint8_t canal, bool programme);
@@ -26,6 +26,8 @@ bool majBloquee();                                                      // essai
 
 void etatMaj();
 void majDemander() { M.demandee = true; }
+void remiseAZero();                                                     // acces.h
+void majNeuf(uint8_t n) { M.neuf = n; M.demandee = true; }
 
 static int compareVersions(const String& a, const String& b) {   // "1.10" > "1.9"
   int i = 0, j = 0;
@@ -127,12 +129,13 @@ static void toutPourLaMaj(bool oui) {
   WiFi.setSleep(!oui && !W.batExt);
 }
 
+void majTitre();                                                        // licence.h : ce que les yeux annoncent
 void majInstaller(bool autom = false) {
   if (majBloquee()) { M.erreur = "essai en cours"; return; }
   if (!reseauConnecte()) { M.erreur = "pas d'Internet (WiFi maison)"; return; }
   const bool muet = autom && !yeuxVisibles();                          // yeux éteints : on n'éclaire pas la pièce
   M.enCours = true; etatMaj(); mqtt.loop();
-  if (!muet) progressionDebut();                                       // les yeux montrent l'avancement
+  if (!muet) { majTitre(); progressionDebut(); }                       // les yeux montrent ce qui arrive et l'avancement
   const String url = M.canal ? majAdresse(M.canal, true) : String(URL_DEPOT "gloweyes-" CARTE_NOM ".bin");
   esp_http_client_config_t c = configHTTP(url.c_str()); c.user_agent = "GlowEyes";
   c.timeout_ms = 20000; if (M.canal) { c.buffer_size = 2048; c.buffer_size_tx = 1024; }              // le site répond directement : 11 ko de moins qu'avec GitHub
@@ -163,11 +166,12 @@ void majInstaller(bool autom = false) {
     }
     if (r == ESP_OK) r = esp_https_ota_finish(h); else esp_https_ota_abort(h);
   }
-  if (r == ESP_OK) { prefs.putUShort("m_bas", bas / 1024); Serial.println("mise à jour OK, redémarrage"); if (!muet) progressionFin(true); ESP.restart(); }
+  if (r == ESP_OK) { prefs.putUShort("m_bas", bas / 1024); Serial.println("mise à jour OK, redémarrage"); if (!muet) progressionFin(true); if (M.neuf == 1) remiseAZero(); ESP.restart(); }
   toutPourLaMaj(false); spriteRendre();
-  M.erreur = lent ? "connexion trop lente, " + String(palier / 1024) + " ko reçus, " + String(bas / 1024) + " ko libres" : refus ? String("version ") + M.derniere + " refusée : signature absente ou fausse" : String(esp_err_to_name(r)) + " (" + mem + ")";
+  M.erreur = lent ? "connexion trop lente, " + String(palier / 1024) + " ko reçus, " + String(bas / 1024) + " ko libres" : refus ? String("version ") + M.derniere + " refusée : signature absente ou fausse" : String(langue == 2 ? "connection lost, nothing was changed. Try again (" : "connexion perdue, rien n'a été changé. Réessaie (") + esp_err_to_name(r) + ", " + mem + ")";
   M.enCours = false; etatMaj();
   Serial.printf("mise à jour : échec %s\n", M.erreur.c_str());
+  progressionRaison(refus ? (langue == 2 ? "invalid file" : "fichier non valable") : lent ? (langue == 2 ? "WiFi too slow" : "WiFi trop lent") : (langue == 2 ? "connection lost" : "connexion perdue"));
   if (tablesPretees) {                                                 // la mémoire prêtée ne revient qu'au redémarrage ; le message est gardé pour l'appli
     if (!muet) progressionFin(false, false);
     prefs.putString("m_err", M.erreur); sauver(); delay(300); ESP.restart();
@@ -199,11 +203,20 @@ static void majAuto() {                                                // appel�
   majInstaller(true);
 }
 
+// Une connexion sécurisée prend 40 ko, l'image des yeux en rend 29 : il en faut 26 de libres avant. Appli ouverte : on attend, 10 min au plus.
+static bool memoirePrete() { return ESP.getFreeHeap() > 26000; }
+static bool momentCalme() { return memoirePrete() && (!M.tAppli || millis() - M.tAppli > 5000 || millis() > 600000); }
 void majBoucle() {
   if (millis() > 30000) versionConfirmee();
-  if (M.demandee) { M.demandee = false; majInstaller(); return; }
+  if (M.demandee) {
+    M.demandee = false;
+    if (!M.neuf) majInstaller();
+    else if (majBloquee()) M.erreur = "essai en cours";
+    else if (majVerifier()) { if (compareVersions(M.derniere, VERSION_RENNE) >= 0) majInstaller(); else if (M.neuf == 1) remiseAZero(); else M.erreur = "version d'atelier, en avance"; }      // jamais de retour en arrière
+    M.neuf = 0; return;                                            // raté : rien n'est effacé, l'appli dit pourquoi
+  }
   const uint32_t t = millis();
-  if (majBloquee() || !reseauConnecte() || t < 60000 || (!heureConnue() && t < 180000)) return;
+  if (majBloquee() || !reseauConnecte() || !memoirePrete() || t < 60000 || (!heureConnue() && t < 180000)) return;
   if (M.tVerif == 0 || t - M.tVerif > 86400000UL) { M.tVerif = t | 1; majVerifier(autoCompter(jourUTC(), prefs.getUInt("m_jour", 0))); }
   if (t - M.tAuto > 60000) { M.tAuto = t; majAuto(); }
 }

@@ -45,3 +45,6 @@ def verifier_taille(source, target, env):
 
 
 env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", verifier_taille)  # noqa: F821
+
+# web.h (__wrap_esp_wifi_init) borne la mémoire prise par le WiFi ; ici plutôt que dans platformio.ini, dont chaque changement fait tout recompiler
+env.Append(LINKFLAGS=["-Wl,--wrap=esp_wifi_init"])

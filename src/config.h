@@ -93,7 +93,7 @@
 #define PA_MDP_ANCIEN   "gloweyes"   // celui d'avant la 1.10 : gardé seulement par les appareils déjà réglés
 #define BATTERIE_EXTERNE 1          // 1 = alimenté par une batterie externe USB (power bank) : réglable aussi dans l'appli
                                      // jamais de veille profonde ni de point d'accès coupé, sinon la batterie se coupe (courant trop faible)
-#define PA_DUREE_MIN    20           // coupé après 20 min sans téléphone connecté (≈ 80 mA économisés) ; 0 = toujours allumé
+#define PA_DUREE_MIN    20           // durée d'origine avant la coupure du WiFi de la créature, sans téléphone (réglable dans l'appli, 1 à 240)
                                      // pour le rallumer : éteindre / rallumer le renne, ou un passage devant l'AM312
 
 // ---- Réseau maison + Home Assistant (réglés dans l'appli ; src/secrets.h facultatif pour pré-remplir) ---
@@ -102,7 +102,7 @@
 #define EDITION         0
 #endif
 #ifndef VERSION_RENNE                // le workflow de publication la donne depuis l'étiquette Git (v1.4 -> "1.4")
-#define VERSION_RENNE   "1.19.0"
+#define VERSION_RENNE   "1.19.9"
 #endif
 #define DEPOT_GITHUB    "3DPrintMyIdea/GlowEyes"   // mises à jour en ligne : releases de ce dépôt ("" = aucune)
 #define SIGNATURE_EXIGEE false      // période d'observation : l'installation AUTOMATIQUE exige déjà une signature valable,

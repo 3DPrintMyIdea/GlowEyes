@@ -1,11 +1,13 @@
 // GlowEyes : point d'accès WiFi du renne + appli web de pilotage (portail captif). Inclus par main.cpp.
 //   Se connecter au WiFi de l'appareil (nom et mot de passe : acces.h), la page s'ouvre toute seule,
 //   sinon http://192.168.4.1. Avec le WiFi maison : http://gloweyes.local ou l'adresse IP du renne.
-// Le point d'accès reste allumé PA_DUREE_MIN minutes après la mise sous tension ou le réveil,
+// Le point d'accès reste allumé en permanence (réglage d'origine), ou W.paDuree minutes après la mise sous tension ou le réveil,
 // et tant qu'un téléphone y est connecté. Il coûte ≈ 80 mA : 0 = toujours allumé (renne sur secteur).
 // Avec une batterie externe (réglage de l'appli), il reste toujours allumé : ce courant l'empêche de se couper.
 // Avec le WiFi maison, l'appli reste joignable sur le réseau de la maison même quand le point d'accès est coupé.
 #pragma once
+#include <new>
+#include <esp_wifi.h>
 #include <WebServer.h>
 #include <DNSServer.h>
 #include <ESPmDNS.h>
@@ -25,6 +27,7 @@ static FichierSigne fichier;
 static uint32_t tDernierUsage = 0, tRedemarrer = 0;
 
 bool paActif() { return paOn; }
+void paDemarrer();
 int paClients() {
   return paOn ? WiFi.softAPgetStationNum() : 0; }
 bool paMiseAJour() { return majEnCours; }
@@ -33,6 +36,8 @@ static void envoyerEtat() {
   static const uint8_t origine = majOrigine();
   M.tAppli = millis() | 1; versionConfirmee();                         // l'appli répond : cette version est bonne
   if (X.maison || (paOn && srv.client().localIP() == WiFi.softAPIP())) appliOuverte = true;   // demandé par la page elle-même, pas par les sondes du téléphone
+  String out;
+  {                                                                    // le brouillon rend sa mémoire avant l'envoi : les deux ensemble ne tenaient pas toujours
   JsonDocument d;
   d["nom"] = nomAppareil(); d["creature"] = cre().nom; d["soins"] = nbSoins; d["hote_local"] = nomReseau(); d["wifi"] = nomWifi();
   d["langue"] = langue == 1 ? "fr" : langue == 2 ? "en" : "";
@@ -56,8 +61,9 @@ static void envoyerEtat() {
   d["rssi"] = WiFi.RSSI(); d["duree_s"] = millis() / 1000; d["reveil"] = (int)esp_reset_reason();   // 1 branché, 3 redémarré exprès, 4 à 7 plantage, 9 tension trop basse
  
   d["ips"] = roundf(imagesParSeconde * 10) / 10; d["memoire"] = ESP.getFreeHeap(); d["bloc"] = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);   // diagnostic : RAM libre
-  d["pa_min"] = batterieExterne() ? 0 : PA_DUREE_MIN; d["pa"] = paOn;
-  String out; serializeJson(d, out);
+  d["pa_min"] = batterieExterne() || W.paTjrs ? 0 : W.paDuree; d["pa"] = paOn;
+  out.reserve(measureJson(d) + 1); serializeJson(d, out);
+  }
   srv.sendHeader("Cache-Control", "no-store");
   srv.send(200, "application/json", out);
 }
@@ -94,11 +100,20 @@ static void scanner() {                                               // réseau
   String out; serializeJson(d, out); srv.send(200, "application/json", out);
 }
 
+// La page (40 ko) part par morceaux, au rythme de la liaison : sur un signal faible, elle occupait toute la mémoire.
+static void envoyerPage() {
+  srv.setContentLength(sizeof PAGE_WEB_GZ); srv.send(200, "text/html", "");
+  const uint32_t t0 = millis(); uint32_t attente = 0;
+  for (size_t i = 0; i < sizeof PAGE_WEB_GZ && srv.client().connected() && millis() - t0 < 12000;) {
+    if (ESP.getFreeHeap() < 13000 && attente < 2000) { delay(4); attente += 4; continue; }
+    const size_t n = min<size_t>(1436, sizeof PAGE_WEB_GZ - i); srv.sendContent_P((const char*)PAGE_WEB_GZ + i, n); i += n;
+  }
+}
 static void demarrerServeur() {
   if (srvOn) return;
   static bool pose = false; if (!pose) { pose = true; gardeInstaller(srv); }
   srv.on("/", HTTP_GET, [] { srv.sendHeader("Cache-Control", "no-store"); srv.sendHeader("Content-Encoding", "gzip");
-                               srv.send_P(200, "text/html", (const char*)PAGE_WEB_GZ, sizeof PAGE_WEB_GZ); });
+                               envoyerPage(); });
   srv.on("/etat", HTTP_GET, envoyerEtat);
   srv.on("/icone.png", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/png", (const char*)ICONE_PNG, sizeof ICONE_PNG); });
   srv.on("/renne.webp", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/webp", (const char*)RENNE_WEBP, sizeof RENNE_WEBP); });
@@ -135,6 +150,12 @@ static void demarrerServeur() {
   srv.on("/scan", HTTP_GET, scanner);
   srv.on("/reseau", HTTP_POST, [] {                                   // nouveaux réglages : redémarrage dans 1,5 s
     JsonDocument d; if (!lire(d)) return;
+    if (d["pa_tjrs"].is<bool>() || d["pa_dur"].is<int>()) {                                    // celui-ci s'applique tout de suite, sans redémarrer
+      if (d["pa_tjrs"].is<bool>()) { W.paTjrs = d["pa_tjrs"]; prefs.putBool("pa_tjrs", W.paTjrs); }
+      if (d["pa_dur"].is<int>()) { W.paDuree = constrain(d["pa_dur"].as<int>(), 1, 240); prefs.putUChar("pa_dur", W.paDuree); }
+      tDernierUsage = millis();
+      envoyerEtat(); if (W.paTjrs && !paOn) paDemarrer(); return;
+    }
     if (parWifiAppareil(srv) && strlen(d["ssid"] | "")) gardeMiseEnService();    // ce téléphone sera reconnu tout seul sur le WiFi de la maison
     reseauSauver(d.as<JsonVariantConst>()); srv.send(200, "text/plain", "OK"); tRedemarrer = millis() | 1;
   });
@@ -146,6 +167,11 @@ static void demarrerServeur() {
   srv.on("/maj/verifier", HTTP_POST, [] { majVerifier(); envoyerEtat(); });
   srv.on("/maj/auto", HTTP_POST, [] { JsonDocument d; if (!lire(d)) return; majAutoRegler(d["on"] | false); envoyerEtat(); });
   srv.on("/maj/installer", HTTP_POST, [] { majDemander(); srv.send(202, "text/plain", "OK"); });
+  srv.on("/maj/neuf", HTTP_POST, [] {                                 // dernière version, réinstallée : « REPARER » garde les réglages, « EFFACER » les efface ensuite
+    const String c = srv.arg("plain"); if (c != "EFFACER" && c != "REPARER") { srv.send(400, "text/plain", "EFFACER ?"); return; }
+    if (!reseauConnecte()) { srv.send(409, "text/plain", "WIFI"); return; }
+    M.erreur = ""; majNeuf(c == "EFFACER" ? 1 : 2); srv.send(202, "text/plain", "OK");
+  });
   srv.on("/maj/controle", HTTP_POST, [] {                             // fichier choisi dans l'appli : signature contrôlée avant tout envoi
     JsonDocument d; if (!lire(d)) return;                              // {"carte", "version", "sha": hexa, "sig": base64} ; revérifié à la réception
     const char* c = d["carte"] | ""; const char* x = d["sha"] | "";
@@ -165,7 +191,7 @@ static void demarrerServeur() {
     HTTPUpload& u = srv.upload();                                      // appelé pendant la réception, avant la garde commune : vérifié ici
     if (u.status == UPLOAD_FILE_START) G.envoiPermis = envoiAutorise(srv);
     if (!G.envoiPermis) return;
-    if (u.status == UPLOAD_FILE_START) { majEnCours = true; envoiBon = false; envoiRefus = nullptr; progressionDebut(); memoireRendre(); fichier.debut(); Update.begin(UPDATE_SIZE_UNKNOWN); }
+    if (u.status == UPLOAD_FILE_START) { majEnCours = true; envoiBon = false; envoiRefus = nullptr; progressionTexte("Installation"); progressionDebut(); memoireRendre(); fichier.debut(); Update.begin(UPDATE_SIZE_UNKNOWN); }
     else if (u.status == UPLOAD_FILE_WRITE) {
       Update.write(u.buf, u.currentSize); fichier.suite(u.buf, u.currentSize);
       const int total = srv.clientContentLength();                     // taille de l'envoi (le fichier + quelques en-têtes)
@@ -207,19 +233,43 @@ void paArreter() {
   WiFi.softAPdisconnect(true);
   paOn = false;
   if (!reseauConfigure()) { srv.stop(); srvOn = false; MDNS.end(); WiFi.mode(WIFI_OFF); }
-  Serial.println("point d'accès coupé");
+  Serial.printf("point d'accès coupé, %u ko libres\n", (unsigned)(ESP.getFreeHeap() / 1024));
 }
 
 void appliPause(bool oui) {                                               // pendant une mise à jour en ligne : plus personne à la porte
   if (!srvOn || oui == srvPause) return;
   srvPause = oui; if (oui) srv.stop(); else srv.begin();
 }
+// Réserve rendue quand une allocation échoue : la carte finit sa réponse au lieu de redémarrer.
+static void* reserveMem = nullptr;
+void reservePoser() { reserveMem = malloc(4096); }                     // dès le démarrage, avant le WiFi
+// La bibliothèque laisse le WiFi empiler 32 paquets de 1,6 ko dans chaque sens : plus que toute la mémoire libre. outils_build/page_gz.py fait passer l'appel ici.
+extern "C" esp_err_t __real_esp_wifi_init(const wifi_init_config_t* c);
+extern "C" esp_err_t __wrap_esp_wifi_init(const wifi_init_config_t* c) {
+  wifi_init_config_t d = *c; d.dynamic_tx_buf_num = min<int>(d.dynamic_tx_buf_num, 12); d.dynamic_rx_buf_num = min<int>(d.dynamic_rx_buf_num, 14); return __real_esp_wifi_init(&d);
+}
+static void reserveReprendre() {
+  static bool pose = false; if (!pose) { pose = true; std::set_new_handler([] { if (reserveMem) { free(reserveMem); reserveMem = nullptr; } else std::set_new_handler(nullptr); }); }
+  static uint32_t t = 0; if (reserveMem || millis() - t < 2000) return;
+  t = millis(); if (ESP.getMaxAllocHeap() > 16000) { reserveMem = malloc(4096); if (reserveMem) pose = false; }
+}
+// Relié à la box, le WiFi de la créature ne sert que de secours : coupé après W.paDuree minutes sans téléphone, rouvert si la box ne répond plus.
+static void paSecours() {
+  static uint32_t tBox = 0; static bool relie = false;
+  if (!reseauConfigure()) return;
+  if (reseauConnecte()) { tBox = millis(); relie = true; if (paOn && !W.paTjrs && !X.affiche && millis() - tDernierUsage > W.paDuree * 60000UL) { paArreter(); if (batterieExterne()) WiFi.setSleep(false); } }
+  else if (!paOn && relie && !M.enCours && millis() - tBox > 60000) { Serial.println("box perdue : WiFi de la creature rouvert"); paDemarrer(); }
+}
 void paBoucle() {
+  paSecours();
   if (tRedemarrer && millis() - tRedemarrer > 1500) ESP.restart();
   if (paOn) {
     dns.processNextRequest();
     if (WiFi.softAPgetStationNum() > 0) tDernierUsage = millis();
-    if (PA_DUREE_MIN > 0 && !batterieExterne() && millis() - tDernierUsage > PA_DUREE_MIN * 60000UL) paArreter();
+    if (!batterieExterne() && !W.paTjrs && millis() - tDernierUsage > W.paDuree * 60000UL) paArreter();
   }
-  if (srvOn && !srvPause) srv.handleClient();
+  // Liaison faible : ce qui n'est pas encore parti occupe la mémoire. Le téléphone suivant attend un instant (5 s en général) plutôt que de l'épuiser.
+  static uint32_t tServi = 0; reserveReprendre();
+  const uint32_t libre = ESP.getFreeHeap(); const bool attendu = millis() - tServi > 5000;
+  if (srvOn && !srvPause && libre > (attendu ? 11000 : 18000) && ESP.getMaxAllocHeap() > (attendu ? 5000 : 7000)) { tServi = millis(); srv.handleClient(); }
 }

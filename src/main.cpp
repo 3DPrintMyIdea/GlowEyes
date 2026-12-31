@@ -715,7 +715,9 @@ void ecranTest() {
   delay(ECRAN_TEST_S * 1000);
 }
 
+void reservePoser();                                                   // web.h
 void setup() {
+  reservePoser();
 #if ARDUINO_USB_CDC_ON_BOOT
   Serial.setTxBufferSize(1024); Serial.setTxTimeoutMs(0);              // branché à un PC qui ne lit pas le journal : ne jamais attendre (2 s par ligne, yeux figés)
 #endif

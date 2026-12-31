@@ -142,7 +142,7 @@ Chaque appareil a son propre WiFi : un nom comme **GlowEyes-7F3A** et un mot de 
 
 Autour de chaque écran, un anneau se vide : c'est le temps restant avant le retour des yeux. Les yeux s'animent dès que l'appli est ouverte, ou au bout de 3 minutes si aucun téléphone ne se connecte. Tant qu'aucun téléphone ne s'est connecté, le QR code revient à chaque démarrage.
 
-- **Revoir le QR code** : éteignez et rallumez 3 fois de suite, en laissant allumé moins de 5 secondes à chaque fois. Il reste affiché 2 minutes.
+- **Revoir le QR code** : éteignez et rallumez 3 fois de suite (ou plus), en laissant allumé moins de 15 secondes à chaque fois. Avant la 1.19.9 : 3 fois exactement, moins de 5 secondes. Il reste affiché 2 minutes.
 - **WiFi de la maison réglé** : à chaque démarrage, l'œil gauche affiche pendant 8 secondes un QR code qui ouvre l'appli, sans code à taper (1.11 et plus). Votre téléphone doit être sur le WiFi de la maison.
 - **Sans écran branché** : le nom et le mot de passe s'affichent dans la console série (115200 bauds), par exemple celle de la page d'installation. Appuyez sur Entrée pour les réafficher.
 - **Mise à jour depuis une version d'avant la 1.10** : si l'appareil a déjà été réglé, il garde son WiFi et le mot de passe **gloweyes**. Ce mot de passe est le même sur tous les anciens appareils : pour en avoir un à vous, réinstallez le fichier `-complete` (point suivant), puis refaites vos réglages.
@@ -205,7 +205,9 @@ Les mêmes étapes sont dans l'appli, onglet Réglages, **Sur l'écran d'accueil
 
 ### Les mises à jour
 
-Onglet Réglages, **Mise à jour** : l'appli cherche la dernière version et l'installe, et les yeux affichent l'avancement. Le WiFi de la maison est nécessaire. Vos réglages sont gardés.
+Onglet Réglages, **Mise à jour et dépannage** : l'appli cherche la dernière version et l'installe, et les yeux affichent l'avancement. Le WiFi de la maison est nécessaire. Vos réglages sont gardés.
+
+**Un souci ? (1.19.9 et plus)** Dans la même rubrique, **Réparer** télécharge et réinstalle la dernière version en gardant tous les réglages. **Remettre à neuf** fait de même, puis efface tout : nom, couleurs, horaires, WiFi et Home Assistant. Une licence GlowEyes+ reste sur la carte. Le QR code du WiFi réapparaît ensuite sur les yeux.
 
 **Mise à jour automatique (1.12 et plus)** : par défaut, rien ne s'installe sans vous. Si vous préférez ne plus y penser, activez l'interrupteur dans **Mise à jour**. La créature installe alors les nouvelles versions deux jours après les avoir trouvées, à un moment calme : juste après un démarrage, la nuit entre 2 h et 5 h, ou yeux éteints. Si une nouvelle version ne démarre pas correctement, la carte revient toute seule à la précédente.
 
@@ -225,7 +227,7 @@ Onglet Réglages, **Mise à jour** : l'appli cherche la dernière version et l'i
 
 ### Home Assistant
 
-Réglez le serveur MQTT dans l'onglet Réglages. La créature apparaît toute seule : lumières Yeux et Nez, boutons Cligner et Clin d'œil, style, caractère, programmation et mise à jour du firmware. Aucun code n'est demandé de ce côté.
+Réglez le serveur MQTT dans l'onglet Réglages. La créature apparaît toute seule : lumières Yeux et Nez, boutons Cligner et Clin d'œil, style, caractère, programmation et mise à jour du firmware. Depuis la 1.19.9 : bouton Redémarrer, lien vers l'appli, signal WiFi, adresse IP et dernier démarrage, et des options dans la langue de l'appli. Aucun code n'est demandé de ce côté.
 
 **Pour les bidouilleurs, depuis la 1.11** : les commandes envoyées directement à l'adresse de la créature (scripts, `rest_command`) et l'appli affichée dans une carte « Page web » de Home Assistant sont refusées. Passez par les entités MQTT. L'envoi sans fil depuis PlatformIO demande le mot de passe de l'appareil : `upload_protocol = espota` et `upload_flags = --auth=<mot de passe>`.
 
@@ -251,6 +253,8 @@ Ce qui marche bien sur le renne :
 ## 7. Autonomie
 
 Environ 1 W au total : yeux, nez rouge et WiFi. Une batterie externe de 5 000 mAh tient donc **12 à 15 heures** environ (estimation), une 10 000 mAh deux fois plus. Pour un allumage tous les soirs, branchez plutôt un chargeur USB.
+
+Le **WiFi GlowEyes** reste allumé en permanence (réglage d'origine). Pour économiser la batterie, désactivez **WiFi GlowEyes toujours allumé** dans l'onglet Réglages et choisissez la durée avant coupure, sans téléphone connecté (1 à 240 minutes). Une fois ce délai passé, éteignez puis rallumez la créature pour le retrouver. Si elle est reliée à votre box, l'appli reste accessible par le WiFi de la maison, et le WiFi GlowEyes revient tout seul au bout d'une minute environ si la box ne répond plus. Exception : en mode batterie externe et sans box, il reste allumé, sinon la batterie se couperait. (À partir de la 1.19.9.)
 
 Le mode **batterie externe** est actif par défaut (onglet Réglages). La créature ne se met jamais en veille profonde, sinon la batterie externe, qui croit que plus rien n'est branché, se couperait toute seule.
 
