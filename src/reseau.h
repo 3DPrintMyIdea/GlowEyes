@@ -55,7 +55,7 @@ class ClientMQTT : public WiFiClient {
       const int r = send(fd(), b + fait, n - fait, MSG_DONTWAIT);
       if (r > 0) { fait += r; continue; }
       const bool plein = r < 0 && (errno == EAGAIN || errno == EWOULDBLOCK);
-      if (!plein || millis() - t0 > 3000) { Serial.printf("MQTT : envoi %s, coupure\n", plein ? "bloque" : "impossible"); stop(); break; }
+      if (!plein || millis() - t0 > 3000) { JRN.printf("MQTT : envoi %s, coupure\n", plein ? "bloque" : "impossible"); stop(); break; }
       delay(5);
     }
     return fait;
@@ -242,9 +242,9 @@ static void connecterMQTT() {
   const bool ok = mqtt.connect(("gloweyes-" + ID).c_str(), W.util.c_str(), W.mqmdp.c_str(), (BASE + "/dispo").c_str(), 0, true, "offline");
   wifiClient.patient = false;
   if (!ok) {
-    Serial.printf("MQTT : échec (%d)\n", mqtt.state()); return;
+    JRN.printf("MQTT : échec (%d)\n", mqtt.state()); return;
   }
-  Serial.println("MQTT connecté");
+  JRN.println("MQTT connecté");
   if (repriseHAUtile()) {                                // l'annonce attend la fin de la recherche (une minute au plus, une seule fois)
     delete[] anciens; anciens = new AncienHA[HA_MAX]; nAnciens = 0; phaseHA = 1; tPhaseHA = millis();
     mqtt.subscribe("homeassistant/light/+/yeux/config");
@@ -311,7 +311,7 @@ static void repriseHABoucle() {
   if (d < 3000 || (coupe < 0 && enLigne > 0 && d < 60000)) return;      // une entrée encore en ligne : la nôtre, pas encore coupée, ou un autre appareil
   const String id = coupe >= 0 ? anciens[coupe].id : recent >= 0 && !doute ? anciens[recent].id : MAC6;
   for (int i = 0; i < nAnciens; i++) mqtt.unsubscribe(("gloweyes/" + anciens[i].id + "/dispo").c_str());
-  Serial.printf("Home Assistant : %d ancienne(s) entrée(s), identifiant gardé %s\n", nAnciens, id.c_str());
+  JRN.printf("Home Assistant : %d ancienne(s) entrée(s), identifiant gardé %s\n", nAnciens, id.c_str());
   delete[] anciens; anciens = nullptr; nAnciens = 0; phaseHA = 0;
   prefs.putString(CLE_HA, id);
   if (id == MAC6) { annoncerTout(); return; }
@@ -331,7 +331,7 @@ void reseauDemarrer() {
   BASE = "gloweyes/" + ID;
   if (!reseauConfigure()) return;
   WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t i) { tRefus = millis() | 1;   // journal : raison donnée par la puce (2 / 15 mot de passe, 201 introuvable, 200 signal perdu...)
-    Serial.printf("WiFi maison refusé ou perdu : raison %d, %d dBm, à %lu ms\n", i.wifi_sta_disconnected.reason, i.wifi_sta_disconnected.rssi, (unsigned long)millis()); }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+    JRN.printf("WiFi maison refusé ou perdu : raison %d, %d dBm, à %lu ms\n", i.wifi_sta_disconnected.reason, i.wifi_sta_disconnected.rssi, (unsigned long)millis()); }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   WiFi.mode(WIFI_STA); WiFi.setHostname(nomReseau().c_str()); radioPuissance();
   WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN); WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);   // plusieurs bornes du même nom : la plus forte, pas la première entendue
   WiFi.begin(W.ssid.c_str(), W.mdp.c_str());
@@ -373,7 +373,7 @@ static void meilleureBorne() {
     WiFi.scanDelete();
     const int ici = WiFi.RSSI();
     if (mieux >= ici + 10 && !paClients()) {
-      Serial.printf("WiFi maison : borne plus proche trouvee (%d dBm au lieu de %d), changement\n", mieux, ici);
+      JRN.printf("WiFi maison : borne plus proche trouvee (%d dBm au lieu de %d), changement\n", mieux, ici);
       WiFi.disconnect(false, false); reconnecter();
     }
     return;
@@ -414,14 +414,14 @@ void reseauBoucle() {
   if (aRepondu && !prefs.getBool("w_rep", false)) prefs.putBool("w_rep", true);
   aRepondu = false;
   if (depuis(tReponse, 35000) && prefs.getBool("w_rep", false)) {
-    Serial.println("WiFi maison : la box ne repond plus, nouvelle connexion");
+    JRN.println("WiFi maison : la box ne repond plus, nouvelle connexion");
     WiFi.disconnect(false, false); etait = false; reconnecter(); return;
   }
   if (!mdnsPret) {
     MDNS.begin(nomReseau().c_str()); mdnsPret = true; MDNS.addService("http", "tcp", 80);   // appli : http://gloweyes.local
     configTzTime(P.tz, "pool.ntp.org", "time.cloudflare.com");
     if (WiFi.channel() != prefs.getUChar("w_canal", 0)) prefs.putUChar("w_canal", WiFi.channel());
-    Serial.printf("WiFi maison : %s, canal %d, %d dBm\n", WiFi.localIP().toString().c_str(), (int)WiFi.channel(), (int)WiFi.RSSI());
+    JRN.printf("WiFi maison : %s, canal %d, %d dBm\n", WiFi.localIP().toString().c_str(), (int)WiFi.channel(), (int)WiFi.RSSI());
   }
   // Serveur éteint : chaque essai arrête les yeux jusqu'à la limite (MQTT_ATTENTE_MS). Toutes les 30 s, puis toutes les 2 min après 4 échecs.
   static uint8_t echecs = 0;

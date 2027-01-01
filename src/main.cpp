@@ -7,6 +7,7 @@
 #include <driver/gpio.h>
 #include <esp_sleep.h>
 #include "config.h"
+#include "journal.h"     // dernières lignes, pour les dépannages
 #include "credits.h"   // mention de l'auteur (Required Notice de la licence)
 #include "logo.h"
 float msCalc = 0, msEnvoi = 0;
@@ -678,7 +679,7 @@ void dormir(bool reveilPIR, uint32_t secondes = 0) {                   // seul (
   if (reveilPIR) esp_deep_sleep_enable_gpio_wakeup(1ULL << PIN_PIR, ESP_GPIO_WAKEUP_GPIO_HIGH);
 #endif
   if (secondes) esp_sleep_enable_timer_wakeup(uint64_t(secondes) * 1000000ULL);
-  Serial.printf("dodo (%u s)\n", secondes); Serial.flush();
+  JRN.printf("dodo (%u s)\n", secondes); Serial.flush();
   versionConfirmee();
   esp_deep_sleep_start();
 }
@@ -722,7 +723,7 @@ void setup() {
 #if ARDUINO_USB_CDC_ON_BOOT
   Serial.setTxBufferSize(1024); Serial.setTxTimeoutMs(0);              // branché à un PC qui ne lit pas le journal : ne jamais attendre (2 s par ligne, yeux figés)
 #endif
-  Serial.begin(115200);
+  Serial.begin(115200); JRN.ouvrir(esp_reset_reason());
   gpio_hold_dis((gpio_num_t)PIN_BL);
   randomSeed(esp_random());
   const esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
@@ -755,8 +756,8 @@ void setup() {
   } else { ecranG.sleep(); ecranD.sleep(); }
   E.dernierPassage = millis();
   if (reveilParPIR) { E.prochainClign = millis() + 250; E.sourire = 1; }                 // réveil : petit air content
-  Serial.printf(CREDIT_LIGNE " - " CREDIT_SITE "\n");
-  Serial.printf("GlowEyes %s (%s, %lu MHz, %lu ko libres) : sprite 240x%d, batterie %d mV, WiFi maison %s, point d'accès %s\n", VERSION_RENNE, CARTE_NOM,
+  JRN.printf(CREDIT_LIGNE " - " CREDIT_SITE "\n");
+  JRN.printf("GlowEyes %s (%s, %lu MHz, %lu ko libres) : sprite 240x%d, batterie %d mV, WiFi maison %s, point d'accès %s\n", VERSION_RENNE, CARTE_NOM,
                 (unsigned long)getCpuFrequencyMhz(), (unsigned long)(ESP.getFreeHeap() / 1024), BANDE, vbat_mV(), reseauConfigure() ? W.ssid.c_str() : "non", paActif() ? nomWifi().c_str() : "non");
   accesDemarrer();
 }
@@ -803,7 +804,7 @@ void imageBoucle() {
   if (E.sourire > 0) E.sourire = max(0.f, E.sourire - 0.01f);
   if (PIN_VBAT >= 0 && t - controleBatt > 60000) {
     controleBatt = t; int mV = vbat_mV(); publierBatterie(mV);
-    if (mV < VBAT_COUPURE_MV) { Serial.println("batterie basse"); dormir(false); }
+    if (mV < VBAT_COUPURE_MV) { JRN.println("batterie basse"); dormir(false); }
   }
   majNez(t, !E.endormi);
   if (!yeuxVisibles()) return;

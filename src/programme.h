@@ -45,7 +45,7 @@ uint32_t secondesAvantAllumage() {                       // 0 si aucune plage da
 }
 
 static void appliquerProgramme(int v) {
-  Serial.printf("programmation : %s\n", v ? "allumage" : "extinction");
+  JRN.printf("programmation : %s\n", v ? "allumage" : "extinction");
   allumerYeux(v); N.on = v;
   sauver(); etatYeux(); etatNez();
 }

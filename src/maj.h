@@ -89,7 +89,7 @@ bool majVerifier(bool compte = false, int voulu = -1) {
   const uint8_t canal = voulu < 0 ? majCanal() : voulu; if (canal) compte = false;
   if (!strlen(DEPOT_GITHUB)) { M.erreur = "pas de dépôt"; return false; }
   if (!reseauConnecte()) { M.erreur = "pas d'Internet (WiFi maison)"; return false; }
-  if (!canal && !dnsGitHub()) { M.erreur = "github.com introuvable (DNS)"; Serial.println(M.erreur); return false; }
+  if (!canal && !dnsGitHub()) { M.erreur = "github.com introuvable (DNS)"; JRN.println(M.erreur); return false; }
   String corps;
   const String url = canal ? majAdresse(canal, false) : String(compte ? URL_DEPOT "gloweyes-" CARTE_NOM ".json" : URL_DEPOT "gloweyes.json");
   esp_http_client_config_t c = configHTTP(url.c_str()); c.user_agent = "GlowEyes";
@@ -104,7 +104,7 @@ bool majVerifier(bool compte = false, int voulu = -1) {
   if (compte && r == ESP_OK && st == 404) return majVerifier();              // version publiée sans ce fichier
   if (r != ESP_OK || st != 200) {
     M.erreur = r != ESP_OK ? String(esp_err_to_name(r)) + " (" + mem + ")" : (canal ? "3dprintmyidea.fr " : "GitHub ") + String(st);
-    Serial.printf("vérification : %s\n", M.erreur.c_str()); return false;
+    JRN.printf("vérification : %s\n", M.erreur.c_str()); return false;
   }
   JsonDocument d;
   if (deserializeJson(d, corps)) { M.erreur = "gloweyes.json illisible"; return false; }
@@ -113,7 +113,7 @@ bool majVerifier(bool compte = false, int voulu = -1) {
   if (majDisponible() && jourUTC() && prefs.getString("m_vue", "") != M.derniere) {    // nouvelle version : le délai part d'aujourd'hui
     prefs.putString("m_vue", M.derniere); prefs.putUInt("m_vue_j", jourUTC()); prefs.putUChar("m_ess", 0); prefs.remove("m_ess_j");
   }
-  Serial.printf("dernière version : %s (installée %s)\n", M.derniere.c_str(), VERSION_RENNE);
+  JRN.printf("dernière version : %s (installée %s)\n", M.derniere.c_str(), VERSION_RENNE);
   etatMaj();
   return true;
 }
@@ -141,7 +141,7 @@ void majInstaller(bool autom = false) {
   c.timeout_ms = 20000; if (M.canal) { c.buffer_size = 2048; c.buffer_size_tx = 1024; }              // le site répond directement : 11 ko de moins qu'avec GitHub
   esp_https_ota_config_t o = {};
   o.http_config = &c;
-  Serial.println("mise à jour en ligne…");
+  JRN.println("mise à jour en ligne…");
   spriteLiberer(); toutPourLaMaj(true); tablesPreter();
   bool refus = false; const String mem = memoire(); uint32_t bas = ESP.getFreeHeap(), palier = 0, tPalier = millis(); bool lent = false;
   esp_https_ota_handle_t h = nullptr;
@@ -159,18 +159,18 @@ void majInstaller(bool autom = false) {
       uint8_t sha[32];
       const bool lu = empreinteFlash(esp_ota_get_next_update_partition(nullptr), esp_https_ota_get_image_len_read(h), sha);
       const Origine o = lu ? origineVerifier(CARTE_NOM, M.derniere, sha, M.signature) : ORIGINE_FAUSSE;
-      Serial.printf("origine : %s\n", o == ORIGINE_VERIFIEE ? "signature valable" : o == ORIGINE_SANS_SIGNATURE ? "pas de signature" : "signature FAUSSE");
+      JRN.printf("origine : %s\n", o == ORIGINE_VERIFIEE ? "signature valable" : o == ORIGINE_SANS_SIGNATURE ? "pas de signature" : "signature FAUSSE");
       refus = o != ORIGINE_VERIFIEE && (autom || M.canal || SIGNATURE_EXIGEE);
       if (refus) r = ESP_FAIL;
       else { prefs.putUChar("m_orig", o); prefs.putString("m_orig_v", M.derniere); }
     }
     if (r == ESP_OK) r = esp_https_ota_finish(h); else esp_https_ota_abort(h);
   }
-  if (r == ESP_OK) { prefs.putUShort("m_bas", bas / 1024); Serial.println("mise à jour OK, redémarrage"); if (!muet) progressionFin(true); if (M.neuf == 1) remiseAZero(); ESP.restart(); }
+  if (r == ESP_OK) { prefs.putUShort("m_bas", bas / 1024); JRN.println("mise à jour OK, redémarrage"); if (!muet) progressionFin(true); if (M.neuf == 1) remiseAZero(); ESP.restart(); }
   toutPourLaMaj(false); spriteRendre();
   M.erreur = lent ? "connexion trop lente, " + String(palier / 1024) + " ko reçus, " + String(bas / 1024) + " ko libres" : refus ? String("version ") + M.derniere + " refusée : signature absente ou fausse" : String(langue == 2 ? "connection lost, nothing was changed. Try again (" : "connexion perdue, rien n'a été changé. Réessaie (") + esp_err_to_name(r) + ", " + mem + ")";
   M.enCours = false; etatMaj();
-  Serial.printf("mise à jour : échec %s\n", M.erreur.c_str());
+  JRN.printf("mise à jour : échec %s\n", M.erreur.c_str());
   progressionRaison(refus ? (langue == 2 ? "invalid file" : "fichier non valable") : lent ? (langue == 2 ? "WiFi too slow" : "WiFi trop lent") : (langue == 2 ? "connection lost" : "connexion perdue"));
   if (tablesPretees) {                                                 // la mémoire prêtée ne revient qu'au redémarrage ; le message est gardé pour l'appli
     if (!muet) progressionFin(false, false);
@@ -199,7 +199,7 @@ static void majAuto() {                                                // appel�
   const String v = M.derniere;
   if (!majVerifier() || !M.autoOk || M.derniere != v || !majDisponible() || !M.signature.length()) return;   // retirée, remplacée ou non signée
   prefs.putUInt("m_ess_j", j); prefs.putUChar("m_ess", prefs.getUChar("m_ess", 0) + 1);
-  Serial.printf("mise à jour automatique : %s\n", v.c_str());
+  JRN.printf("mise à jour automatique : %s\n", v.c_str());
   majInstaller(true);
 }
 

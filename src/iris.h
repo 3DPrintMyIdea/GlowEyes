@@ -63,7 +63,7 @@ void preparerImages(const FormuleIris& f, const uint8_t* co) {
   const int nW = co[1] - co[0] + 1, nC = nW * (co[3] - co[2] + 1); const uint32_t taille = IRIS_N + nC + 2 * FORME_IRIS_N;
   const uint32_t sig = esp_rom_crc32_le(esp_rom_crc32_le(IRIS_VERSION, (const uint8_t*)&f, sizeof(f)), co, 4);
   const esp_partition_t* p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, nullptr);
-  if (!p || p->size < sizeof(Entete) + taille) { Serial.println("Iris : pas de place réservée, iris uni"); return; }
+  if (!p || p->size < sizeof(Entete) + taille) { JRN.println("Iris : pas de place réservée, iris uni"); return; }
   if (!zone && esp_partition_mmap(p, 0, p->size, ESP_PARTITION_MMAP_DATA, (const void**)&zone, &carte) != ESP_OK) { zone = nullptr; return; }
   auto bon = [&]() {
     Entete e; memcpy(&e, zone, sizeof(e));
@@ -84,8 +84,8 @@ void preparerImages(const FormuleIris& f, const uint8_t* co) {
     const Entete e = {sig, taille, crc, ~(sig ^ crc)};                  // écrit en dernier : une coupure pendant le calcul le fait refaire
     ok = ok && esp_partition_write(p, 0, &e, sizeof(e)) == ESP_OK;
     IM.ms = millis() - t0; free(SINUS); SINUS = nullptr;
-    if (!ok || !bon()) { Serial.println("Iris : écriture impossible, iris uni"); return; }
-    Serial.printf("Iris calculé et rangé en %lu ms\n", (unsigned long)IM.ms);
+    if (!ok || !bon()) { JRN.println("Iris : écriture impossible, iris uni"); return; }
+    JRN.printf("Iris calculé et rangé en %lu ms\n", (unsigned long)IM.ms);
   }
   IM.iris = zone + sizeof(Entete); IM.cornee = IM.iris + IRIS_N; IM.tt = IM.cornee + nC; IM.coll = IM.tt + FORME_IRIS_N; IM.pas = IRIS_D; IM.ok = true;
 }

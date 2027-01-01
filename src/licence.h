@@ -104,7 +104,7 @@ static void editionChanger() {
     ED.erreur = M.erreur; if (essai && !essaiVu) prefs.remove("pack_essai");
   }
   ED.essai = false; M.derniere = ""; M.canal = 0; M.erreur = "";
-  Serial.printf("changement de version : %s\n", ED.erreur.c_str());
+  JRN.printf("changement de version : %s\n", ED.erreur.c_str());
   if (!licAttente()) return;
   // échec : un redémarrage rend une mémoire neuve, et la demande repart toute seule (licenceCharger). Trois fois au plus, puis de plus en plus rarement.
   if (n <= 3) { sauver(); delay(300); ESP.restart(); }
@@ -115,7 +115,7 @@ static void editionChanger() {
 static void essaiFinir() {
   if (!VERSION_ESSAI || licRang() || M.enCours) return;
   const esp_partition_t* p = esp_ota_get_next_update_partition(nullptr); prefs.putBool("pack_fin", true);
-  const esp_err_t r = p ? esp_ota_set_boot_partition(p) : ESP_ERR_NOT_FOUND; Serial.printf("fin de l'essai : %s\n", esp_err_to_name(r));
+  const esp_err_t r = p ? esp_ota_set_boot_partition(p) : ESP_ERR_NOT_FOUND; JRN.printf("fin de l'essai : %s\n", esp_err_to_name(r));
   if (r != ESP_OK) { prefs.remove("pack_fin"); return; }               // pas de version gratuite en face : les options restent fermées ici
   sauver(); delay(300); ESP.restart();
 }
@@ -128,7 +128,7 @@ static void essaiEffacer() {                                            // par p
     if (esp_partition_erase_range(p, pos, 4096) == ESP_OK) pos += 4096; else avant += 5000;
     essaiReste = (p->size - pos) / 1024; if (pos < p->size) return;
   }
-  voulu = false; prefs.remove("pack_fin"); Serial.println("essai effacé");
+  voulu = false; prefs.remove("pack_fin"); JRN.println("essai effacé");
 }
 
 // Licence encore en service ? Demandé au site au démarrage, une fois par jour et quand l'appli s'ouvre. Seule une réponse claire ferme ou
@@ -144,11 +144,11 @@ static esp_err_t siteDemander(const String& url, const String* corps, String& re
 }
 static bool licenceVerifier() {
   String recu; int st = 0; const esp_err_t r = siteDemander(SITE_API "licence?n=" + packNumero(), nullptr, recu, st);
-  JsonDocument d; if (r != ESP_OK || st != 200 || deserializeJson(d, recu)) { Serial.printf("licence : pas de réponse (%s, %d)\n", esp_err_to_name(r), st); return false; }
+  JsonDocument d; if (r != ESP_OK || st != 200 || deserializeJson(d, recu)) { JRN.printf("licence : pas de réponse (%s, %d)\n", esp_err_to_name(r), st); return false; }
   bool change = false;
   for (int i = 0; i < 2; i++) {
     const char* e = i ? (d["pro"]["etat"] | "") : (d["etat"] | ""); const uint8_t v = !strcmp(e, "retiree") ? 1 : !strcmp(e, "transferee") ? 2 : 0;
-    Serial.printf("licence %s : %s\n", LICENCES[i], *e ? e : "aucune");
+    JRN.printf("licence %s : %s\n", LICENCES[i], *e ? e : "aucune");
     if (!prefs.isKey(LIC_CLE[i])) continue;
     if (v && v != licRet[i]) { licRet[i] = v; prefs.putUChar(LIC_RET[i], v); licBonne[i] = false; change = true; }
     else if (!v && licRet[i] && !strcmp(e, "prete")) { licRet[i] = 0; prefs.remove(LIC_RET[i]); licBonne[i] = cleValable(prefs.getString(LIC_CLE[i], ""), LICENCES[i]); change = true; }
@@ -162,7 +162,7 @@ void suiviRegler(bool ok) { suiviOk = ok ? 1 : 2; prefs.putUChar("suivi", suiviO
 static bool suiviEnvoyer() {
   String recu; int st = 0; const String corps = "n=" + packNumero() + "&v=" VERSION_RENNE "&carte=" CARTE_NOM "&creature=" + String(cre().nom)
     + "&l=" + (langue == 2 ? "en" : "fr") + "&e=" + String(EDITION) + "&d=" + String(essaiEnCours ? 1 : editionVoulue() ? 3 : essaiVu ? 2 : 0);
-  const esp_err_t r = siteDemander(SITE_API "appareil", &corps, recu, st); Serial.printf("suivi : %s, %d\n", esp_err_to_name(r), st);
+  const esp_err_t r = siteDemander(SITE_API "appareil", &corps, recu, st); JRN.printf("suivi : %s, %d\n", esp_err_to_name(r), st);
   return r == ESP_OK && (st == 200 || st == 204);
 }
 void licenceBoucle() {

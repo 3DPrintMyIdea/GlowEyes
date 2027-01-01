@@ -125,6 +125,7 @@ static void demarrerServeur() {
   srv.on("/", HTTP_GET, [] { srv.sendHeader("Cache-Control", "no-store"); srv.sendHeader("Content-Encoding", "gzip");
                                envoyerPage(); });
   srv.on("/etat", HTTP_GET, envoyerEtat);
+  srv.on("/journal", HTTP_GET, [] { srv.sendHeader("Cache-Control", "no-store"); srv.send(200, "text/plain; charset=utf-8", JRN.lire()); });   // pour « Envoyer un diagnostic »
   srv.on("/icone.png", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/png", (const char*)ICONE_PNG, sizeof ICONE_PNG); });
   srv.on("/renne.webp", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/webp", (const char*)RENNE_WEBP, sizeof RENNE_WEBP); });
   srv.on("/icone.svg", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.sendHeader("Content-Encoding", "gzip"); srv.send_P(200, "image/svg+xml", (const char*)ICONE_SVG_GZ, sizeof ICONE_SVG_GZ); });
@@ -210,7 +211,7 @@ static void demarrerServeur() {
     }
     else if (u.status == UPLOAD_FILE_END) {                            // la signature d'abord : rien ne démarre avant
       const Origine o = fichier.fin(CARTE_NOM);
-      Serial.printf("fichier reçu : %s %s, %s\n", fichier.carte.c_str(), fichier.version.c_str(), o == ORIGINE_VERIFIEE ? "signature valable" : "REFUSÉ");
+      JRN.printf("fichier reçu : %s %s, %s\n", fichier.carte.c_str(), fichier.version.c_str(), o == ORIGINE_VERIFIEE ? "signature valable" : "REFUSÉ");
       if (o != ORIGINE_VERIFIEE) { Update.abort(); envoiRefus = o == ORIGINE_FAUSSE && fichier.carte.length() && fichier.carte != CARTE_NOM ? "CARTE" : "SIGNATURE"; }
       else if (Update.end(true)) { envoiBon = true; prefs.putUChar("m_orig", o); prefs.putString("m_orig_v", fichier.version); progressionFin(true); }
     }
@@ -244,7 +245,7 @@ void paArreter() {
   WiFi.softAPdisconnect(true);
   paOn = false;
   if (!reseauConfigure()) { srv.stop(); srvOn = false; MDNS.end(); WiFi.mode(WIFI_OFF); }
-  Serial.printf("point d'accès coupé, %u ko libres\n", (unsigned)(ESP.getFreeHeap() / 1024));
+  JRN.printf("point d'accès coupé, %u ko libres\n", (unsigned)(ESP.getFreeHeap() / 1024));
 }
 
 void appliPause(bool oui) {                                               // pendant une mise à jour en ligne : plus personne à la porte
@@ -269,7 +270,7 @@ static void paSecours() {
   static uint32_t tBox = 0; static bool relie = false;
   if (!reseauConfigure()) return;
   if (reseauConnecte()) { tBox = millis(); relie = true; if (paOn && !W.paTjrs && !X.affiche && millis() - tDernierUsage > W.paDuree * 60000UL) { paArreter(); if (batterieExterne()) WiFi.setSleep(false); } }
-  else if (!paOn && relie && !M.enCours && millis() - tBox > 60000) { Serial.println("box perdue : WiFi de la creature rouvert"); paDemarrer(); }
+  else if (!paOn && relie && !M.enCours && millis() - tBox > 60000) { JRN.println("box perdue : WiFi de la creature rouvert"); paDemarrer(); }
 }
 // Un envoi sans réponse (téléphone parti, Home Assistant sur un WiFi trop faible) est refait 12 fois, plusieurs minutes, et garde 6 Ko. On l'abandonne
 // après 3 essais, 2 si la mémoire manque. Seulement les échanges déjà terminés de notre côté (plus aucune fonction ne les suit : callback_arg vide).
@@ -282,7 +283,7 @@ static void envoisMorts() {
     else p = p->next;
   }
   UNLOCK_TCPIP_CORE();
-  if (n) Serial.printf("%d envoi(s) sans reponse abandonne(s), %u ko libres\n", n, (unsigned)(ESP.getFreeHeap() / 1024));
+  if (n) JRN.printf("%d envoi(s) sans reponse abandonne(s), %u ko libres\n", n, (unsigned)(ESP.getFreeHeap() / 1024));
 }
 void paBoucle() {
   paSecours();
