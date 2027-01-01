@@ -101,7 +101,7 @@ void reseauSauver(JsonVariantConst d) {
   if (d["mqmdp"].is<const char*>() && strlen(d["mqmdp"])) W.mqmdp = d["mqmdp"].as<const char*>();
   if (d["bat_ext"].is<bool>()) W.batExt = d["bat_ext"];
   if (d["nom"].is<const char*>()) { String n = d["nom"].as<const char*>(); n.trim(); if (n.length() && n.length() <= 24) PR.nom = n; }
-  if (d["creature"].is<int>()) PR.creature = constrain(d["creature"].as<int>(), 0, NB_CREATURES - 1);
+  if (d["creature"].is<int>() && d["creature"] != 1) PR.creature = constrain(d["creature"].as<int>(), 0, NB_CREATURES - 1);
   prefs.putString("nom", PR.nom); prefs.putUChar("creature", PR.creature);
   prefs.putString("w_ssid", W.ssid); prefs.putString("w_mdp", W.mdp); prefs.putString("m_hote", W.hote);
   prefs.putUShort("m_port", W.port); prefs.putString("m_util", W.util); prefs.putString("m_mdp", W.mqmdp);
@@ -165,7 +165,7 @@ static void retirer(const char* type, const char* cle) {               // entit�
 }
 
 void etatYeux() { if (!mqtt.connected()) return; JsonDocument d; remplirYeux(d.to<JsonObject>()); haEffet(d, haMot, "effect"); publier(BASE + "/yeux", d); }
-void etatNez() { if (!mqtt.connected()) return; JsonDocument d; remplirNez(d.to<JsonObject>()); haEffet(d, haMot, "effect"); publier(BASE + "/nez", d); }
+void etatNez() { if (!cre().nez || !mqtt.connected()) return; JsonDocument d; remplirNez(d.to<JsonObject>()); haEffet(d, haMot, "effect"); publier(BASE + "/nez", d); }
 void etatAnim() { if (!mqtt.connected()) return; JsonDocument d; remplirAnim(d.to<JsonObject>()); haEffet(d, haMot, "style_nom"); haEffet(d, haMot, "caractere_nom"); publier(BASE + "/anim", d); }
 void etatProg() { if (mqtt.connected()) mqtt.publish((BASE + "/prog").c_str(), P.actif ? "ON" : "OFF", true); }
 void etatMaj() { if (!mqtt.connected()) return; JsonDocument d; remplirMaj(d.to<JsonObject>()); publier(BASE + "/maj", d); }
@@ -259,7 +259,8 @@ static void annoncerTout() {
   haLangueLire();
   mqtt.publish((BASE + "/dispo").c_str(), "online", true);
   annoncerLumiere(tr("Yeux", "Eyes"), "yeux", TEINTE_NOM, NB_TEINTES, true, "mdi:eye");
-  annoncerLumiere(tr("Nez", "Nose"), "nez", NEZ_EFFETS, NB_NEZ_EFFETS, false, "mdi:circle");
+  if (cre().nez) annoncerLumiere(tr("Nez", "Nose"), "nez", NEZ_EFFETS, NB_NEZ_EFFETS, false, "mdi:circle");
+  else { retirer("light", "nez"); mqtt.publish((BASE + "/nez").c_str(), "", true); }      // pas de nez lumineux : ancienne entité effacée
   annoncerBouton(tr("Cligner", "Blink"), "cligner", "mdi:eye-refresh");
   annoncerBouton(tr("Clin d'œil", "Wink"), "clin", "mdi:emoticon-wink");
   { JsonDocument d; appareil(d, tr("Caractère", "Temperament"), "caractere");

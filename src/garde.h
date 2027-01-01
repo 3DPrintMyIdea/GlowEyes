@@ -139,7 +139,7 @@ static bool permisVerrouille(const String& u) {           // réglages verrouill
   return false;
 }
 static bool ouvertATous(const String& u) {
-  for (const char* p : {"/", "/acces", "/acces/code", "/acces/accueil", "/acces/relais", "/icone.png", "/icone.svg", "/logo.svg", "/renne.webp"}) if (u == p) return true;
+  for (const char* p : {"/", "/acces", "/acces/code", "/acces/accueil", "/acces/relais", "/icone.png", "/icone.svg", "/logo.svg", "/lapin.webp", "/renne.webp"}) if (u == p) return true;
   return false;
 }
 

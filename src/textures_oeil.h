@@ -1,4 +1,4 @@
-// Yeux du renne : formules, les images sont calculées par la carte (iris.h).
+// Yeux du renne et du lapin : formules, les images sont calculées par la carte (iris.h).
 #pragma once
 #include <stdint.h>
 #define TX_R 114
@@ -7,6 +7,7 @@
 #define NB_TEINTES 8
 static const char* const TEINTE_NOM[NB_TEINTES] = {"brun", "noisette", "vert", "bleu", "gris", "violet", "rose", "or"};
 #define RENNE_BOITE 10, 169, 19, 152
+#define LAPIN_BOITE 45, 182, 41, 94
 
 struct FormuleIris {                                // que des float : signature calculée sur les octets
   float fibres[5][4];                                // nombre de fibres sur le tour, force, phase, pente
@@ -162,4 +163,30 @@ static const uint8_t TEINTE_RGB[NB_TEINTES][9] = {
   {30, 8, 20, 170, 60, 110, 230, 130, 170},
   {20, 14, 4, 140, 100, 30, 220, 170, 70}
 };
+}
+
+namespace lapin {                                  // blanc de l'oeil uni : pas de texture
+static const FormuleIris FORMULE = {
+  {{37, 0.025f, 3.938101f, 2.383283f}, {53, 0.0175f, 4.88682f, -1.648757f}, {71, 0.015f, 1.891048f, 2.241321f}, {97, 0.0125f, 0.03317142f, 1.927371f}, {0, 0, 0, 0}},
+  {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}},
+  {0.8f, 0.34f, 0.7f, 1.5f},
+  {-47, -46, 0.8829476f, 0.4694716f, 19, 27, 0.93f, 0.12f, 0.96f},
+  {50, -42, 17, 2.2f, 0.96f},
+  {0, 1},
+  {0.75f, 0.62f, 0.36f},
+  {0, 0.48f, 0.07f},
+  {0.935f, 0.03f},
+  {0.975f, 0.02f}};
+
+static const uint8_t TEINTE_RGB[NB_TEINTES][9] = {
+  {92, 55, 32, 138, 86, 52, 170, 112, 72},
+  {14, 10, 6, 96, 70, 30, 150, 120, 60},
+  {8, 14, 10, 40, 90, 50, 90, 150, 80},
+  {16, 30, 58, 46, 86, 140, 70, 120, 170},
+  {14, 16, 20, 80, 92, 104, 140, 150, 160},
+  {18, 8, 30, 96, 50, 150, 150, 100, 200},
+  {30, 8, 20, 170, 60, 110, 230, 130, 170},
+  {20, 14, 4, 140, 100, 30, 220, 170, 70}
+};
+
 }

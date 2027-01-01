@@ -87,8 +87,8 @@
 // ---- GlowEyes : point d'accès WiFi + appli web de pilotage (web.h) ---------------------
 #define PA_ACTIF        1            // 0 = pas de point d'accès
 #define PA_NOM          "GlowEyes"   // nom au premier démarrage (titre de l'appli, et WiFi suivi de la fin de la MAC : GlowEyes-7F3A) ; se change dans l'appli
-#define CREATURE        0            // créature au premier démarrage : 0 renne
-#define CREATURES_APPLI 2            // créatures proposées dans l'appli (les premières de la liste) ; le choix est masqué s'il n'y en a qu'une
+#define CREATURE        0            // créature au premier démarrage : 0 renne, 1 autre (GlowEyes+), 2 lapin
+#define CREATURES_APPLI 3            // créatures proposées dans l'appli (les premières de la liste) ; le choix est masqué s'il n'y en a qu'une
 #define PA_MDP          ""           // "" = tiré au hasard au premier démarrage, différent sur chaque appareil (acces.h) ; sinon imposé, 8 caractères minimum
 #define PA_MDP_ANCIEN   "gloweyes"   // celui d'avant la 1.10 : gardé seulement par les appareils déjà réglés
 #define BATTERIE_EXTERNE 1          // 1 = alimenté par une batterie externe USB (power bank) : réglable aussi dans l'appli
@@ -102,7 +102,7 @@
 #define EDITION         0
 #endif
 #ifndef VERSION_RENNE                // le workflow de publication la donne depuis l'étiquette Git (v1.4 -> "1.4")
-#define VERSION_RENNE   "1.19.11"
+#define VERSION_RENNE   "1.20.0"
 #endif
 #define DEPOT_GITHUB    "3DPrintMyIdea/GlowEyes"   // mises à jour en ligne : releases de ce dépôt ("" = aucune)
 #define SIGNATURE_EXIGEE false      // période d'observation : l'installation AUTOMATIQUE exige déjà une signature valable,

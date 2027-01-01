@@ -145,7 +145,7 @@ static inline uint16_t pk(int r, int g, int b) {
 }
 
 // Profil : la même appli et le même firmware servent à plusieurs créatures (choisies dans l'appli, Réglages, puis redémarrage).
-// face : yeux devant -> le regard va du même côté, les deux images diffèrent ;
+// face : yeux devant (lapin) -> le regard va du même côté, les deux images diffèrent ;
 // sinon yeux sur les côtés (renne) -> l'œil droit est en miroir, les deux pupilles partent ensemble vers le nez.
 struct Creature {
   const char* nom; bool face, nez;                                     // nez : LED dans le museau
@@ -158,10 +158,15 @@ struct Creature {
 };
 static const Creature CREATURES[] = {
   {"renne", false, true, {205, 182, 167}, {142, 114, 98}, {142, 114, 98}, {7, 9, 16}, 20, 18, 46, 7, 284, 0, 1, 0, 7, 0.10f, 0.55f,
-   renne::BLANC, &renne::FORMULE, {RENNE_BOITE}, renne::TEINTE_RGB}};
-static const int NB_CREATURES = 1;
+   renne::BLANC, &renne::FORMULE, {RENNE_BOITE}, renne::TEINTE_RGB},
+  {"autre", false, true, {205, 182, 167}, {142, 114, 98}, {142, 114, 98}, {7, 9, 16}, 20, 18, 46, 7, 284, 0, 1, 0, 7, 0.10f, 0.55f,      // place de « autre » (GlowEyes+), jamais montrée ici
+   renne::BLANC, &renne::FORMULE, {RENNE_BOITE}, renne::TEINTE_RGB},
+  {"lapin", true, false, {255, 255, 255}, {98, 56, 30}, {206, 206, 206}, {34, 18, 11}, 18, 8, 66, 7, 172, 112, 0.3f, 9, 3, 0, 0.62f,
+   nullptr, &lapin::FORMULE, {LAPIN_BOITE}, lapin::TEINTE_RGB}};
+static const int NB_CREATURES = 3;
+#define CREATURE_AUTRE 1
 struct { uint8_t creature = CREATURE; String nom = PA_NOM; } PR;
-static inline const Creature& cre() { return CREATURES[PR.creature % NB_CREATURES]; }
+static inline const Creature& cre() { const int i = PR.creature % NB_CREATURES; return CREATURES[i == CREATURE_AUTRE ? 0 : i]; }   // « autre » : avec GlowEyes+, ici renne
 const char* nomAppareil() { return PR.nom.c_str(); }
 bool yeuxDeFace() { return cre().face; }
 static int sensD() { return SENS_D; }                                  // œil droit toujours dessiné en miroir

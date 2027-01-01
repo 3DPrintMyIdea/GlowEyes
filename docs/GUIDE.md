@@ -128,6 +128,7 @@ For 4 seconds, each screen shows a **green arrow** and a letter, **L** (left eye
 - **The arrow must point to the top of the head.** If it points down, pick the other **Screen model** (round or square board) in the app settings, 1.11 and later. A new device picks "square board" by itself when a BLK wire is connected: with a round 8-pin screen, choose "round board". If it lies on its side, turn the screen in its socket (or change `ROTATION_G` / `ROTATION_D` in config.h).
 - **The letter L (or G/L) must show in the creature's left eye.** If not, swap the two CS wires, or swap the two screens.
 - On a creature with side eyes (reindeer), both eyes glance **towards the muzzle** together. If they glance backwards, swap the two screens.
+- **Giant Easter bunny** (1.20 and later): in the app, open **Settings**, **Creature and name**, pick **Bunny** and save. The eyes then look straight ahead, with its own eyelids and colours. A new board always starts as a reindeer.
 
 ## 5. The GlowEyes app
 

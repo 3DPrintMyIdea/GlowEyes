@@ -16,7 +16,8 @@
 #include <lwip/priv/tcp_priv.h>
 #include "page_web.h"      // source lisible (sert aux vérifications à la compilation)
 #include "page_web_gz.h"   // ce qui est réellement envoyé : la même page en gzip
-#include "renne_appli.h"   // tête de renne de l'appli (WebP)
+#include "renne_appli.h"   // têtes des créatures dans l'appli (WebP)
+#include "lapin_appli.h"
 static_assert(creditContenu(PAGE_WEB, ">" CREDIT_AUTEUR "</a>") && creditContenu(PAGE_WEB, "href=\"" CREDIT_MW "\""),
               "Required Notice (LICENSE): the app footer must keep the 3DPrint My Idea credit / garder la mention 3DPrint My Idea en bas de l'appli");
 #include "icone.h"
@@ -61,7 +62,7 @@ static void envoyerEtat() {
   JsonArray st = d["styles"].to<JsonArray>(); for (int i = 0; i < NB_STYLES; i++) st.add(STYLES[i]);
   JsonArray cr = d["creatures"].to<JsonArray>(); for (int i = 0; i < NB_CREATURES; i++) if (i < CREATURES_APPLI) cr.add(CREATURES[i].nom); d["version"] = VERSION_RENNE; d["credit"] = CREDIT_LIGNE; d["carte"] = CARTE_NOM; d["depot"] = DEPOT_GITHUB;
   remplirYeux(d["yeux"].to<JsonObject>());
-  remplirNez(d["nez"].to<JsonObject>());
+  if (cre().nez) remplirNez(d["nez"].to<JsonObject>());                // l'appli ne montre l'onglet Nez que s'il y a une LED
   remplirAnim(d["anim"].to<JsonObject>());
   remplirPack(d["pack"].to<JsonObject>());
   remplirProg(d["prog"].to<JsonObject>());
@@ -128,6 +129,7 @@ static void demarrerServeur() {
   srv.on("/journal", HTTP_GET, [] { srv.sendHeader("Cache-Control", "no-store"); srv.send(200, "text/plain; charset=utf-8", JRN.lire()); });   // pour « Envoyer un diagnostic »
   srv.on("/icone.png", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/png", (const char*)ICONE_PNG, sizeof ICONE_PNG); });
   srv.on("/renne.webp", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/webp", (const char*)RENNE_WEBP, sizeof RENNE_WEBP); });
+  srv.on("/lapin.webp", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.send_P(200, "image/webp", (const char*)LAPIN_WEBP, sizeof LAPIN_WEBP); });
   srv.on("/icone.svg", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.sendHeader("Content-Encoding", "gzip"); srv.send_P(200, "image/svg+xml", (const char*)ICONE_SVG_GZ, sizeof ICONE_SVG_GZ); });
   srv.on("/logo.svg", HTTP_GET, [] { srv.sendHeader("Cache-Control", "max-age=604800"); srv.sendHeader("Content-Encoding", "gzip"); srv.send_P(200, "image/svg+xml", (const char*)LOGO_SVG_GZ, sizeof LOGO_SVG_GZ); });
   srv.on("/yeux", HTTP_POST, [] { commande(commandeYeux); });

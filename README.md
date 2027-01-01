@@ -19,7 +19,7 @@ GlowEyes helped you? You can buy the workshop a coffee: it funds test screens an
 ## Features
 
 - **Three eye styles**: realistic (textured iris, cornea highlights, rounded eyelids), manga (big glossy iris) and chibi (dark sparkly eyes). Happy « ^ ^ » eyes and a heart on the wink in the manga and chibi styles. The eyelid colour can be matched to your filament.
-- **Creatures**: side eyes (reindeer, mirrored gaze towards the nose). The name is set in the app.
+- **Creatures**: reindeer (side eyes, mirrored gaze towards the nose) and, from 1.20, [Easter bunny](https://makerworld.com/en/models/4003081-giant-easter-bunny-55-cm-no-ams) (eyes facing forward, its own realistic eyes and eyelids). The creature and its name are set in the app.
 - **Lifelike gaze**: saccades and micro-saccades, breathing pupil, single and double blinks, three moods (calm, normal, lively).
 - **8 iris colours** (brown, hazel, green, blue, grey, violet, pink, gold), any custom colour, or a slowly cycling **rainbow**.
 - **Glowing nose**: colour, brightness, effects (steady, pulse, blink, flicker, rainbow).
@@ -77,7 +77,7 @@ Designed for the *Rentier 75cm NoAMS* reindeer by O.HA 3D on MakerWorld. The rei
 
 ## En français
 
-Yeux animés pour créatures imprimées en 3D (un renne pour commencer, d'autres à venir) : deux écrans ronds GC9A01, une LED WS2812B facultative dans le nez, un ESP32 et une batterie externe USB dans la tête, et une appli web sur le téléphone par le WiFi de la créature (« GlowEyes »). Rien à installer, aucun cloud.
+Yeux animés pour créatures imprimées en 3D (un renne, un [lapin de Pâques géant](https://makerworld.com/en/models/4003081-giant-easter-bunny-55-cm-no-ams) depuis la 1.20, d'autres à venir) : deux écrans ronds GC9A01, une LED WS2812B facultative dans le nez, un ESP32 et une batterie externe USB dans la tête, et une appli web sur le téléphone par le WiFi de la créature (« GlowEyes »). Rien à installer, aucun cloud.
 
 **⚡ [Installation en un clic](https://3dprintmyidea.fr/gloweyes/)** : les pièces, le câblage et un bouton d'installation sur une seule page, depuis un PC ou un Mac avec Chrome ou Edge.
 
@@ -87,7 +87,7 @@ Yeux animés pour créatures imprimées en 3D (un renne pour commencer, d'autres
 
 GlowEyes vous a servi ? Vous pouvez [offrir un café à l'atelier sur Ko-fi](https://ko-fi.com/3dprintmyidea) : il finance les écrans de test et les prochaines créatures.
 
-L'appli règle le nom de la créature, les yeux (8 teintes, couleur libre ou arc-en-ciel, style réaliste, manga ou chibi, couleur des paupières, caractère du regard), le nez, la programmation horaire, le WiFi maison et Home Assistant (MQTT, découverte automatique), et installe les mises à jour publiées ici. Sur le WiFi de la maison, il faut être devant la créature pour en prendre le contrôle : un code affiché sur les yeux se tape une fois par téléphone, pour qu'un invité ou un voisin ne puisse pas changer les réglages ni installer un autre programme ([pourquoi et comment](docs/GUIDE_FR.md#pourquoi-un-code-)). Aucun compte, et la reconnaissance se fait sans Internet. Cartes : ESP32-S3 Super Mini (conseillée), XIAO ESP32-C3, XIAO ESP32-S3, ESP32 classique. Réglages de câblage dans `src/config.h`.
+L'appli règle la créature (renne ou lapin) et son nom, les yeux (8 teintes, couleur libre ou arc-en-ciel, style réaliste, manga ou chibi, couleur des paupières, caractère du regard), le nez, la programmation horaire, le WiFi maison et Home Assistant (MQTT, découverte automatique), et installe les mises à jour publiées ici. Sur le WiFi de la maison, il faut être devant la créature pour en prendre le contrôle : un code affiché sur les yeux se tape une fois par téléphone, pour qu'un invité ou un voisin ne puisse pas changer les réglages ni installer un autre programme ([pourquoi et comment](docs/GUIDE_FR.md#pourquoi-un-code-)). Aucun compte, et la reconnaissance se fait sans Internet. Cartes : ESP32-S3 Super Mini (conseillée), XIAO ESP32-C3, XIAO ESP32-S3, ESP32 classique. Réglages de câblage dans `src/config.h`.
 
 ## License
 

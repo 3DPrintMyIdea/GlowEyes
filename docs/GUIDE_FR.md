@@ -128,6 +128,7 @@ Pendant 4 secondes, chaque écran affiche une **flèche verte** et une lettre, *
 - **La flèche doit pointer vers le haut de la tête.** Si elle pointe vers le bas, choisissez l'autre **Modèle d'écran** (carte ronde ou carrée) dans les Réglages de l'appli, à partir de la 1.11. Un appareil neuf choisit tout seul « carte carrée » si un fil BLK est branché : avec un écran rond à 8 broches, choisissez « carte ronde ». Si elle est couchée, tournez l'écran dans son logement (ou changez `ROTATION_G` / `ROTATION_D` dans config.h).
 - **La lettre G (ou G/L) doit apparaître dans l'œil gauche de la créature.** Sinon, inversez les deux fils CS, ou échangez les deux écrans.
 - Sur une créature aux yeux sur les côtés (renne), les deux regards partent ensemble **vers le museau**. S'ils partent vers l'arrière, échangez les deux écrans.
+- **Lapin de Pâques géant** (1.20 et plus) : dans l'appli, ouvrez **Réglages**, **Créature et nom**, choisissez **Lapin** puis enregistrez. Les yeux regardent alors devant, avec ses paupières et ses couleurs. Une carte neuve démarre toujours en renne.
 
 ## 5. L'appli GlowEyes
 
